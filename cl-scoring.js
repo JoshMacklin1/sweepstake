@@ -968,6 +968,16 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
   const rc = (rank24hChange && rank24hChange.get) ? rank24hChange : new Map();
   const KO = ["LAST_32","LAST_16","QUARTER_FINALS","SEMI_FINALS","FINALIST","WINNER"];
   const add = (name, b) => { if (badges[name]) badges[name].push(b); };
+  // Tie-breaks: when two players are level on an accolade's measure, it goes
+  // to whoever triggered it MOST RECENTLY — here, whose clubs played most
+  // recently (not whoever happens to be higher in the table).
+  const _rawAll = (matches && matches._clRaw) || matches;
+  const _lastAtByCode = {};
+  _rawAll.forEach(m => { if (!isSettled(m.status)) return; const tm = new Date(m.utcDate).getTime();
+    [m.homeTeam?.tla, m.awayTeam?.tla].forEach(c => { if (c && !(tm <= (_lastAtByCode[c] || 0))) _lastAtByCode[c] = tm; }); });
+  const lastAt = (name) => { const p = ranked.find(q => q.name === name); return Math.max(0, ...((p && p.codes) || []).map(c => _lastAtByCode[c] || 0)); };
+  // true if (v, name) should replace the current best { v, name } (higher wins unless low=true)
+  const beats = (v, name, best, low) => !best || (low ? v < best.v : v > best.v) || (v === best.v && lastAt(name) > lastAt(best.name));
 
   // 💀 Grim Reaper — the active group's grimReaper:true player's one and only accolade
   const reaper = ranked.find(p => p.grimReaper);
@@ -1001,8 +1011,8 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
   let up = null, down = null;
   real.forEach(p => {
     const d = rc.get(p.name) || 0;
-    if (d > 0 && (!up || d > up.d)) up = { name:p.name, d };
-    if (d < 0 && (!down || d < down.d)) down = { name:p.name, d };
+    if (d > 0 && beats(d, p.name, up && { v: up.d, name: up.name })) up = { name:p.name, d };
+    if (d < 0 && beats(d, p.name, down && { v: down.d, name: down.name }, true)) down = { name:p.name, d };
   });
   if (up) add(up.name, { icon:"🚀", label:"Climber", desc:`Up ${up.d} place${up.d>1?"s":""} in the last 24h`, tone:"good" });
   if (down) add(down.name, { icon:"📉", label:"Sliding", desc:`Down ${Math.abs(down.d)} place${Math.abs(down.d)>1?"s":""} in the last 24h`, tone:"bad" });
@@ -1034,7 +1044,7 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
     // one, it goes to the next best. Each list = [{ name, v, ...desc bits }]
     // sorted best-first, already filtered by its minimum.
     const cand = {};
-    const byV = (a, b) => b.v - a.v;
+    const byV = (a, b) => b.v - a.v || lastAt(b.name) - lastAt(a.name); // ties → most recent
     cand.comeback = ps.map(p => { const rs = R.map(r => r[p.name]); const w = Math.max(...rs); return { name: p.name, v: w - cur[p.name], from: w }; }).filter(x => x.v >= 3).sort(byV);
     cand.freefall = ps.map(p => { const rs = R.map(r => r[p.name]); const b = Math.min(...rs); return { name: p.name, v: cur[p.name] - b, from: b }; }).filter(x => x.v >= 3).sort(byV);
     cand.yoyo = ps.map(p => { let n = 0; for (let k = 1; k < R.length; k++) n += Math.abs(R[k][p.name] - R[k - 1][p.name]); return { name: p.name, v: n }; }).filter(x => x.v >= 10).sort(byV);
@@ -1092,9 +1102,9 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
       let mvp = null;
       ps.forEach(p => {
         const g = p.hist[last.b] - p.hist[last.a - 1];
-        if (g > 0 && (!mvp || g > mvp.g)) mvp = { name: p.name, g };
+        if (g > 0 && beats(g, p.name, mvp && { v: mvp.g, name: mvp.name })) mvp = { name: p.name, g };
       });
-      if (mvp) add(mvp.name, { icon:"🎯", label:"Matchday MVP", desc:`Top scorer of ${nice(last.label)} (+${mvp.g}pts)`, tone:"good" });
+      if (mvp) add(mvp.name, { icon:"🌟", label:"Matchday MVP", desc:`Top scorer of ${nice(last.label)} (+${mvp.g}pts)`, tone:"good" });
     }
 
     // 📸 Photo Finish — the tightest gap in the table: 1pt or level with the
@@ -1103,7 +1113,7 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
     let photo = null;
     for (let k = 1; k < sorted.length; k++) {
       const gap = sorted[k - 1].total - sorted[k].total;
-      if (sorted[k].total > 0 && gap <= 1 && (!photo || gap < photo.gap)) photo = { name: sorted[k].name, above: sorted[k - 1].name, gap };
+      if (sorted[k].total > 0 && gap <= 1 && (!photo || gap < photo.gap || (gap === photo.gap && lastAt(sorted[k].name) > lastAt(photo.name)))) photo = { name: sorted[k].name, above: sorted[k - 1].name, gap };
     }
     if (photo) add(photo.name, { icon:"📸", label:"Photo Finish", desc: photo.gap === 0 ? `Level on points with ${photo.above}` : `Just 1pt behind ${photo.above}`, tone:"good" });
   })();
@@ -1131,12 +1141,12 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
   })();
 
   // ⚡ On Fire — biggest points gain last round
-  const onFire = real.filter(p => p.lastChange > 0).sort((a,b) => b.lastChange - a.lastChange)[0];
+  const onFire = real.filter(p => p.lastChange > 0).sort((a,b) => b.lastChange - a.lastChange || lastAt(b.name) - lastAt(a.name))[0];
   if (onFire) add(onFire.name, { icon:"⚡", label:"On Fire", desc:`+${onFire.lastChange}pts last round`, tone:"good" });
 
   // 🔪 Giant Killer — the single biggest giant-killing in the groups: the win
   // with the largest pot gap (winner's pot number minus loser's), ties broken by
-  // earliest kickoff. Only counts wins by an OWNED team; if the biggest upset is
+  // the MOST RECENT kickoff. Only counts wins by an OWNED team; if the biggest upset is
   // an unowned side, the next-biggest owned one takes it.
   let giantKiller = null;
   done.filter(m => (m.stage||"").toUpperCase().includes("GROUP")).forEach(m => {
@@ -1150,7 +1160,7 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
     const gap = potOf(winner) - potOf(loser);
     if (gap <= 0) return; // winner must be the lower-seeded (higher pot number) side
     const t = new Date(m.utcDate).getTime();
-    if (!giantKiller || gap > giantKiller.gap || (gap === giantKiller.gap && t < giantKiller.t)) {
+    if (!giantKiller || gap > giantKiller.gap || (gap === giantKiller.gap && t > giantKiller.t)) {
       const o = real.find(p => p.codes?.includes(winner));
       if (o) giantKiller = { name: o.name, gap, t, code: winner, loser };
     }
@@ -1205,7 +1215,7 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
     const tp = (p.teams || []).map(t => t.pts).sort((a, b) => b - a);
     if (tp.length >= 2) {
       const gap = tp[0] - tp[1];
-      if (gap > 0 && (!oneMan || gap > oneMan.g)) oneMan = { name: p.name, g: gap };
+      if (gap > 0 && beats(gap, p.name, oneMan && { v: oneMan.g, name: oneMan.name })) oneMan = { name: p.name, g: gap };
     }
   });
   if (oneMan) add(oneMan.name, { icon:"🎸", label:"One Man Band", desc:`One team carrying — ${oneMan.g}pts clear of their next best`, tone:"good" });
@@ -1226,10 +1236,11 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
     const played = codes.some(c => goalsAgainst[c] !== undefined); // at least one team has played
     const gf = codes.reduce((s, c) => s + (goalsFor[c] || 0), 0);
     const ga = codes.reduce((s, c) => s + (goalsAgainst[c] || 0), 0);
-    if (gf > 0 && (!firepower || gf > firepower.g)) firepower = { name: p.name, g: gf };
-    if (ga > 0 && (!leaky || ga > leaky.g)) leaky = { name: p.name, g: ga };
-    if (played && (!fortress || ga < fortress.g)) fortress = { name: p.name, g: ga }; // fewest conceded
-    if (played && (!coldest || gf < coldest.g)) coldest = { name: p.name, g: gf };    // fewest scored
+    const B = (x) => x && { v: x.g, name: x.name };
+    if (gf > 0 && beats(gf, p.name, B(firepower))) firepower = { name: p.name, g: gf };
+    if (ga > 0 && beats(ga, p.name, B(leaky))) leaky = { name: p.name, g: ga };
+    if (played && beats(ga, p.name, B(fortress), true)) fortress = { name: p.name, g: ga }; // fewest conceded
+    if (played && beats(gf, p.name, B(coldest), true)) coldest = { name: p.name, g: gf };    // fewest scored
   });
   if (firepower) add(firepower.name, { icon:"💥", label:"Firepower", desc:`Teams have scored the most goals (${firepower.g})`, tone:"good" });
   if (leaky) add(leaky.name, { icon:"🚰", label:"Leaky", desc:`Teams have conceded the most goals (${leaky.g})`, tone:"bad" });
@@ -1408,27 +1419,29 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
     .sort((x, y) => new Date(x.utcDate) - new Date(y.utcDate));
   const ownersOf = (code) => real.filter(p => (p.codes || []).includes(code)).map(p => p.name);
   const clubName = (c) => (typeof CL_CLUBS !== "undefined" && CL_CLUBS[c] && CL_CLUBS[c].name) || c;
-  const perPlayerMost = (countByCode, min) => {
+  // Ties → whoever's qualifying result (home win / away win / draw) came most recently.
+  const perPlayerMost = (countByCode, min, lastByCode) => {
     let best = null;
     real.forEach(p => {
       const n = (p.codes || []).reduce((s, c) => s + (countByCode[c] || 0), 0);
-      if (n >= min && (!best || n > best.n)) best = { name: p.name, n };
+      const tl = Math.max(0, ...(p.codes || []).map(c => lastByCode[c] || 0));
+      if (n >= min && (!best || n > best.n || (n === best.n && tl > best.tl))) best = { name: p.name, n, tl };
     });
     return best;
   };
-  const homeW = {}, awayW = {}, draws = {};
+  const homeW = {}, awayW = {}, draws = {}, homeWT = {}, awayWT = {}, drawsT = {};
   finRaw.forEach(m => {
-    const h = m.homeTeam.tla, a = m.awayTeam.tla, hs = m.score.fullTime.home, as_ = m.score.fullTime.away;
-    if (hs > as_) homeW[h] = (homeW[h] || 0) + 1;
-    else if (as_ > hs) awayW[a] = (awayW[a] || 0) + 1;
-    else { draws[h] = (draws[h] || 0) + 1; draws[a] = (draws[a] || 0) + 1; }
+    const h = m.homeTeam.tla, a = m.awayTeam.tla, hs = m.score.fullTime.home, as_ = m.score.fullTime.away, tm = new Date(m.utcDate).getTime();
+    if (hs > as_) { homeW[h] = (homeW[h] || 0) + 1; homeWT[h] = tm; }
+    else if (as_ > hs) { awayW[a] = (awayW[a] || 0) + 1; awayWT[a] = tm; }
+    else { draws[h] = (draws[h] || 0) + 1; draws[a] = (draws[a] || 0) + 1; drawsT[h] = tm; drawsT[a] = tm; }
   });
   // 🎢 Rollercoaster / 🤢 Motion Sickness — the season's highest-scoring game
   // (5+ goals), split by side: the winner's owners (both owners on a draw)
   // get Rollercoaster (good); the loser's owners get Motion Sickness (bad) —
   // losing 9–1 shouldn't earn a pat on the back.
   let roller = null;
-  finRaw.forEach(m => { const g = m.score.fullTime.home + m.score.fullTime.away; if (!roller || g > roller.g) roller = { g, m }; });
+  finRaw.forEach(m => { const g = m.score.fullTime.home + m.score.fullTime.away; if (!roller || g >= roller.g) roller = { g, m }; }); // ties → most recent
   if (roller && roller.g >= 5) {
     const { m } = roller;
     const hs = m.score.fullTime.home, as_ = m.score.fullTime.away;
@@ -1440,26 +1453,27 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
     if (loseC) ownersOf(loseC).forEach(n => add(n, { icon:"🤢", label:"Motion Sickness", desc:`On the wrong end of the season's wildest game: ${line}`, tone:"bad" }));
   }
   // 🏠 Fortress / ✈️ Road Warriors / 🤝 Draw Specialist
-  const fort = perPlayerMost(homeW, 2);
+  const fort = perPlayerMost(homeW, 2, homeWT);
   if (fort) add(fort.name, { icon:"🏠", label:"Fortress", desc:`Most home wins (${fort.n})`, tone:"good" });
-  const road = perPlayerMost(awayW, 2);
+  const road = perPlayerMost(awayW, 2, awayWT);
   if (road) add(road.name, { icon:"✈️", label:"Road Warriors", desc:`Most away wins (${road.n})`, tone:"good" });
-  const drawy = perPlayerMost(draws, 2);
+  const drawy = perPlayerMost(draws, 2, drawsT);
   if (drawy) add(drawy.name, { icon:"🤝", label:"Draw Specialist", desc:`Most draws (${drawy.n})`, tone:"bad" });
   // 🔥 Hot Streak / 🧊 Cold Streak — longest CURRENT run among owned clubs (3+)
   const runs = {};
   finRaw.forEach(m => {
     const hs = m.score.fullTime.home, as_ = m.score.fullTime.away;
     [[m.homeTeam.tla, hs, as_], [m.awayTeam.tla, as_, hs]].forEach(([c, f, g]) => {
-      const r = runs[c] = runs[c] || { win: 0, winless: 0 };
+      const r = runs[c] = runs[c] || { win: 0, winless: 0, t: 0 };
+      r.t = new Date(m.utcDate).getTime();
       if (f > g) { r.win++; r.winless = 0; } else { r.win = 0; r.winless++; }
     });
   });
   let hot = null, cold = null;
   Object.entries(runs).forEach(([c, r]) => {
     const o = ownersOf(c); if (!o.length) return;
-    if (r.win >= 3 && (!hot || r.win > hot.n)) hot = { c, n: r.win, o };
-    if (r.winless >= 3 && (!cold || r.winless > cold.n)) cold = { c, n: r.winless, o };
+    if (r.win >= 3 && (!hot || r.win > hot.n || (r.win === hot.n && r.t > hot.t))) hot = { c, n: r.win, o, t: r.t };          // ties → most recent
+    if (r.winless >= 3 && (!cold || r.winless > cold.n || (r.winless === cold.n && r.t > cold.t))) cold = { c, n: r.winless, o, t: r.t };
   });
   if (hot) hot.o.forEach(n => add(n, { icon:"🔥", label:"Hot Streak", desc:`${clubName(hot.c)} have won ${hot.n} in a row`, tone:"good" }));
   if (cold) cold.o.forEach(n => add(n, { icon:"🧊", label:"Cold Streak", desc:`${clubName(cold.c)} are ${cold.n} games without a win`, tone:"bad" }));
@@ -1488,13 +1502,16 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
     real.forEach(p => { const n = (p.codes || []).filter(c => winsByDay[day].has(c)).length; if (n >= 2) dbl = { name: p.name, n, day }; });
   });
   if (dbl) add(dbl.name, { icon:"👯", label:"Double Trouble", desc:`${dbl.n} clubs won on the same night`, tone:"good" });
-  // 🎯 Penalty Kings — won a shoot-out
+  // 🎯 Penalty Kings — owns the winner of the MOST RECENT shoot-out (one
+  // event, so only that club's owners — not every shoot-out winner all season)
+  let shoot = null;
   finRaw.forEach(m => {
     const pen = m.score?.penalties;
     if (!pen || pen.home == null || pen.home === pen.away) return;
     const w = pen.home > pen.away ? m.homeTeam.tla : m.awayTeam.tla;
-    ownersOf(w).forEach(n => { if (!(badges[n] || []).some(b => b.label === "Penalty Kings")) add(n, { icon:"🎯", label:"Penalty Kings", desc:`${clubName(w)} won a shoot-out`, tone:"good" }); });
+    if (ownersOf(w).length) shoot = w; // finRaw is oldest-first → last one wins
   });
+  if (shoot) ownersOf(shoot).forEach(n => add(n, { icon:"🎯", label:"Penalty Kings", desc:`${clubName(shoot)} won the latest shoot-out`, tone:"good" }));
   // 💔 Nearly Men — lost a two-legged tie by one goal or on penalties (most recent)
   let nearly = null;
   done.filter(m => m._agg && m.status === "FINISHED").forEach(m => {
@@ -1520,7 +1537,7 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
   real.forEach(p => {
     const o = gp[p.name]; if (!o || o.n < 6) return;
     const r = o.scored / o.n;
-    if (!steady || r > steady.r) steady = { name: p.name, r };
+    if (beats(r, p.name, steady && { v: steady.r, name: steady.name })) steady = { name: p.name, r };
   });
   if (steady) add(steady.name, { icon:"🧘", label:"Steady Eddie", desc:`Points from ${Math.round(steady.r * 100)}% of their clubs' games`, tone:"good" });
 
