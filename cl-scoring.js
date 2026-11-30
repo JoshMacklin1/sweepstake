@@ -1007,6 +1007,129 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
   if (up) add(up.name, { icon:"🚀", label:"Climber", desc:`Up ${up.d} place${up.d>1?"s":""} in the last 24h`, tone:"good" });
   if (down) add(down.name, { icon:"📉", label:"Sliding", desc:`Down ${Math.abs(down.d)} place${Math.abs(down.d)>1?"s":""} in the last 24h`, tone:"bad" });
 
+  // ── Season-long movement & rivalry accolades ─────────────────────────────
+  // Positions are rebuilt from each player's per-game history (p.hist — the
+  // same frames as the bar race), ranked "1 + players strictly ahead" so ties
+  // share a place. Frame 0 (everyone on 0) is skipped. Rounds = runs of the
+  // same deriveRaceStages label (each league-phase matchday, each KO round).
+  (function () {
+    const ps = real.filter(p => !p.isBot && Array.isArray(p.hist) && p.hist.length > 1);
+    if (ps.length < 3) return;
+    const L = Math.min(...ps.map(p => p.hist.length));
+    if (L < 3) return;
+    const rankAt = (i) => { const r = {}; ps.forEach(p => { r[p.name] = 1 + ps.filter(q => q.hist[i] > p.hist[i]).length; }); return r; };
+    // Positions only mean something once the table has spread out: everyone
+    // level on 0 at the start would hand out fake "season highs" and huge
+    // early jumps. So start counting from the first frame where at least three
+    // quarters of the players have scored (R[k] = ranks after frame k + S).
+    let S = 1; while (S < L - 1 && ps.filter(p => p.hist[S] > 0).length < ps.length * 0.75) S++;
+    const R = []; for (let i = S; i < L; i++) R.push(rankAt(i));
+    if (R.length < 2) return;
+    const cur = R[R.length - 1];
+    const pl = (n) => `place${n > 1 ? "s" : ""}`;
+    const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th","st","nd","rd"][n % 10] || "th");
+
+    // Movement accolades are spread around: each player can hold at most ONE
+    // of these six (priority order below); if the top candidate already has
+    // one, it goes to the next best. Each list = [{ name, v, ...desc bits }]
+    // sorted best-first, already filtered by its minimum.
+    const cand = {};
+    const byV = (a, b) => b.v - a.v;
+    cand.comeback = ps.map(p => { const rs = R.map(r => r[p.name]); const w = Math.max(...rs); return { name: p.name, v: w - cur[p.name], from: w }; }).filter(x => x.v >= 3).sort(byV);
+    cand.freefall = ps.map(p => { const rs = R.map(r => r[p.name]); const b = Math.min(...rs); return { name: p.name, v: cur[p.name] - b, from: b }; }).filter(x => x.v >= 3).sort(byV);
+    cand.yoyo = ps.map(p => { let n = 0; for (let k = 1; k < R.length; k++) n += Math.abs(R[k][p.name] - R[k - 1][p.name]); return { name: p.name, v: n }; }).filter(x => x.v >= 10).sort(byV);
+    cand.parked = ps.map(p => {
+      let run = 1, best = { v: 0, pos: 0 };
+      for (let k = 1; k <= R.length; k++) {
+        if (k < R.length && R[k][p.name] === R[k - 1][p.name]) { run++; continue; }
+        const pos = R[k - 1][p.name];
+        if (pos > 2 && run > best.v) best = { v: run, pos }; // not 1st (leading) or 2nd (Bridesmaid)
+        run = 1;
+      }
+      return { name: p.name, v: best.v, pos: best.pos };
+    }).filter(x => x.v >= 5).sort(byV);
+    cand.maid = ps.map(p => ({ name: p.name, v: R.filter(r => r[p.name] === 2).length })).filter(x => x.v >= 3).sort(byV);
+
+    // Rounds from the race's stage labels (frame-aligned with p.hist)
+    const st = (typeof deriveRaceStages === "function") ? deriveRaceStages(matches) : [];
+    const lab = (i) => st[Math.min(i, st.length - 1)] || "";
+    const rounds = []; // { label, a: first frame, b: last frame }
+    for (let i = S; i < L; i++) {
+      const l = lab(i);
+      if (rounds.length && rounds[rounds.length - 1].label === l) rounds[rounds.length - 1].b = i;
+      else rounds.push({ label: l, a: i, b: i });
+    }
+    const rankOf = (i) => (i < S ? null : R[i - S]);
+    const nice = (l) => (l || "").replace(/^League Phase MD(\d+)$/, "Matchday $1") || "one round";
+
+    // 🐸 Leapfrog — most places gained within a single round (2+)
+    const leapBest = {};
+    rounds.forEach(rd => {
+      const before = rankOf(rd.a - 1), after = rankOf(rd.b);
+      if (!before || !after) return;
+      ps.forEach(p => { const d = before[p.name] - after[p.name]; if (d >= 2 && (!leapBest[p.name] || d >= leapBest[p.name].v)) leapBest[p.name] = { name: p.name, v: d, label: rd.label }; });
+    });
+    cand.leap = Object.values(leapBest).sort(byV);
+
+    const taken = new Set();
+    const pick = (list) => { const c = (list || []).find(x => !taken.has(x.name)); if (c) taken.add(c.name); return c; };
+    const cb = pick(cand.comeback);
+    if (cb) add(cb.name, { icon:"🛗", label:"Comeback Kid", desc:`Up ${cb.v} ${pl(cb.v)} from a season low of ${ord(cb.from)}`, tone:"good" });
+    const ff = pick(cand.freefall);
+    if (ff) add(ff.name, { icon:"🪂", label:"Freefall", desc:`Down ${ff.v} ${pl(ff.v)} from a season high of ${ord(ff.from)}`, tone:"bad" });
+    const lf = pick(cand.leap);
+    if (lf) add(lf.name, { icon:"🐸", label:"Leapfrog", desc:`Jumped ${lf.v} places in ${nice(lf.label)}`, tone:"good" });
+    const bm = pick(cand.maid);
+    if (bm) add(bm.name, { icon:"👰", label:"Bridesmaid", desc:`Spent ${bm.v} games in 2nd — always the bridesmaid`, tone:"bad" });
+    const yy = pick(cand.yoyo);
+    if (yy) add(yy.name, { icon:"🪀", label:"Yo-Yo", desc:`Moved ${yy.v} places up and down the table this season`, tone:"bad" });
+    const pb = pick(cand.parked);
+    if (pb) add(pb.name, { icon:"🅿️", label:"Parked Bus", desc:`Sat in ${ord(pb.pos)} for ${pb.v} games straight`, tone:"bad" });
+
+    // 🎯 Matchday MVP — most points in the latest round
+    const last = rounds[rounds.length - 1];
+    if (last) {
+      let mvp = null;
+      ps.forEach(p => {
+        const g = p.hist[last.b] - p.hist[last.a - 1];
+        if (g > 0 && (!mvp || g > mvp.g)) mvp = { name: p.name, g };
+      });
+      if (mvp) add(mvp.name, { icon:"🎯", label:"Matchday MVP", desc:`Top scorer of ${nice(last.label)} (+${mvp.g}pts)`, tone:"good" });
+    }
+
+    // 📸 Photo Finish — the tightest gap in the table: 1pt or level with the
+    // player directly above (once they've scored)
+    const sorted = ps.slice().sort((a, b) => b.total - a.total);
+    let photo = null;
+    for (let k = 1; k < sorted.length; k++) {
+      const gap = sorted[k - 1].total - sorted[k].total;
+      if (sorted[k].total > 0 && gap <= 1 && (!photo || gap < photo.gap)) photo = { name: sorted[k].name, above: sorted[k - 1].name, gap };
+    }
+    if (photo) add(photo.name, { icon:"📸", label:"Photo Finish", desc: photo.gap === 0 ? `Level on points with ${photo.above}` : `Just 1pt behind ${photo.above}`, tone:"good" });
+  })();
+
+  // 🗡️ Kingslayer — most recent win by your club over a club owned by the
+  // current leader (real legs; the leader's own clubs don't count)
+  (function () {
+    const leader = real.find(p => !p.isBot);
+    if (!leader || !(leader.total > 0)) return;
+    const raw = ((matches && matches._clRaw) || matches)
+      .filter(m => m.status === "FINISHED" && m.homeTeam?.tla && m.awayTeam?.tla && m.score?.fullTime?.home != null)
+      .sort((x, y) => new Date(y.utcDate) - new Date(x.utcDate));
+    const lc = new Set(leader.codes || []);
+    for (const m of raw) {
+      const hs = m.score.fullTime.home, as_ = m.score.fullTime.away;
+      if (hs === as_) continue;
+      const w = hs > as_ ? m.homeTeam.tla : m.awayTeam.tla, l = hs > as_ ? m.awayTeam.tla : m.homeTeam.tla;
+      if (!lc.has(l) || lc.has(w)) continue;
+      const slayers = real.filter(p => p.name !== leader.name && (p.codes || []).includes(w));
+      if (!slayers.length) continue;
+      const nm = (c) => (typeof CL_CLUBS !== "undefined" && CL_CLUBS[c] && CL_CLUBS[c].name) || c;
+      slayers.forEach(p => add(p.name, { icon:"🗡️", label:"Kingslayer", desc:`${nm(w)} beat leader ${leader.name}'s ${nm(l)} ${Math.max(hs, as_)}–${Math.min(hs, as_)}`, tone:"good" }));
+      break;
+    }
+  })();
+
   // ⚡ On Fire — biggest points gain last round
   const onFire = real.filter(p => p.lastChange > 0).sort((a,b) => b.lastChange - a.lastChange)[0];
   if (onFire) add(onFire.name, { icon:"⚡", label:"On Fire", desc:`+${onFire.lastChange}pts last round`, tone:"good" });

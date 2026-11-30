@@ -349,7 +349,7 @@
 </script>
 
 <script src="sim-seasons.js?v=2"></script>
-  <script src="cl-scoring.js?v=27"></script>
+  <script src="cl-scoring.js?v=28"></script>
 <!-- scoring.js defines PLAYERS, POT, PTS_INC, scorePlayers, deriveStages, etc.
      as classic-script globals (see scoring.js header comment for why it's a
      classic script and not type="module"). The Babel script below depends on
@@ -4984,6 +4984,15 @@ function InfoContent() {
                 { icon:"🔮", label:"The Prophecy", desc:"Favourite to win the sweep (highest win %)", tone:"good" },
                 { icon:"🚀", label:"Climber", desc:"Biggest rise up the table in the last 24h", tone:"good" },
                 { icon:"📉", label:"Sliding", desc:"Biggest drop down the table in the last 24h", tone:"bad" },
+                { icon:"🛗", label:"Comeback Kid", desc:"Biggest climb from their season-low position to now (3+ places)", tone:"good" },
+                { icon:"🪂", label:"Freefall", desc:"Biggest drop from their season-high position to now (3+ places)", tone:"bad" },
+                { icon:"🐸", label:"Leapfrog", desc:"Most places gained in a single matchday / round (2+)", tone:"good" },
+                { icon:"🪀", label:"Yo-Yo", desc:"Most total places moved up and down the table this season", tone:"bad" },
+                { icon:"🅿️", label:"Parked Bus", desc:"Longest unbroken spell in the same position (not 1st, 5+ games)", tone:"bad" },
+                { icon:"👰", label:"Bridesmaid", desc:"Most games spent in 2nd place", tone:"bad" },
+                { icon:"🎯", label:"Matchday MVP", desc:"Most points in the latest matchday / round", tone:"good" },
+                { icon:"📸", label:"Photo Finish", desc:"Level with, or 1pt behind, the player directly above", tone:"good" },
+                { icon:"🗡️", label:"Kingslayer", desc:"Your club beat a club owned by the current leader (most recent)", tone:"good" },
                 { icon:"⚡", label:"On Fire", desc:"Most points scored last round", tone:"good" },
                 { icon:"🔪", label:"Giant Killer", desc:"The biggest league-phase upset (largest pot gap)", tone:"good" },
                 { icon:"🐶", label:"Underdog", desc:"First Pot 4 team to reach the knockouts", tone:"good" },
