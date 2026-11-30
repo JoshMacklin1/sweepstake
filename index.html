@@ -7103,6 +7103,8 @@ function App({ onSwitchGroup, onQuickSwitchGroup, groupKey, isAdmin = false, ini
           // table-sweeps/groups/knockout (desktop only) need both tab AND
           // leagueView to match, since they all share tab === "table".
           // Other items just switch tab and dismiss any open mobile dialog.
+          // Every item also closes Watch the Race — on desktop it sits over the
+          // content column with the sidebar still clickable.
           let active, onNav;
           if (id === "more") {
             active = showMore;
@@ -7128,7 +7130,7 @@ function App({ onSwitchGroup, onQuickSwitchGroup, groupKey, isAdmin = false, ini
             };
           }
           return (
-            <button key={id} data-active={active} onClick={onNav} style={{ flex:1, padding:"14px 4px 12px", background:"transparent", border:"none", cursor:"pointer", display:"flex", flexDirection:"column", alignItems:"center", gap:5, WebkitTapHighlightColor:"transparent" }}>
+            <button key={id} data-active={active} onClick={() => { setShowRace(false); onNav(); }} style={{ flex:1, padding:"14px 4px 12px", background:"transparent", border:"none", cursor:"pointer", display:"flex", flexDirection:"column", alignItems:"center", gap:5, WebkitTapHighlightColor:"transparent" }}>
               <div style={{
                 padding:"8px 20px", borderRadius:20,
                 background: active ? C.accent : "transparent",
