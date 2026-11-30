@@ -622,6 +622,19 @@ function TabBtn({ id, label, active, onClick }) {
 const dayKey  = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const sameDay = (a, b) => dayKey(a) === dayKey(b);
 
+// Scores day strip: the distinct calendar days that have at least one match
+// (sorted), and which of them to open on — today if it has games, else the
+// next match day, else (season over) the last one.
+function matchDaysOf(list) {
+  const seen = {}, days = [];
+  list.forEach(m => { const d = new Date(m.utcDate); d.setHours(0,0,0,0); const k = dayKey(d); if (!seen[k]) { seen[k] = 1; days.push(d); } });
+  return days.sort((a, b) => a - b);
+}
+function defaultMatchDay(days, today) {
+  if (days.length === 0) return today;
+  return days.find(d => d >= today) || days[days.length - 1];
+}
+
 // BBC-style day strip — swipe/scroll horizontally through every day of the
 // tournament (not just days with fixtures, so "no matches" days still show
 // an empty state rather than vanishing). On mobile, swipe is the only input —
@@ -689,6 +702,9 @@ function DayPicker({ days, selected, onSelect }) {
               </span>
               <span style={{ fontSize: 17, fontWeight: isSelected ? 800 : 500, color: isSelected ? C.text : C.muted }}>
                 {d.getDate()}
+              </span>
+              <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: isSelected ? C.dim : C.muted, opacity: 0.8 }}>
+                {d.toLocaleDateString(undefined, { month: "short" })}
               </span>
             </button>
           );
@@ -762,8 +778,8 @@ function TabSwipe({ ids, current, onSelect, children }) {
 }
 
 // Swipe left/right anywhere on the Scores list (not just the day strip) to
-// step to the next/previous day that HAS matches — empty days are skipped
-// (still reachable by tapping the strip). Only clearly horizontal, quick
+// step to the next/previous match day (the strip only lists days with
+// matches, so there are no empty days to skip). Only clearly horizontal, quick
 // swipes count, so vertical scrolling is untouched.
 function DaySwipe({ days, selected, onSelect, hasMatches, children }) {
   const [anim, setAnim] = React.useState(null); // { key, dir } — slide only after a swipe
@@ -6592,25 +6608,12 @@ function App({ onSwitchGroup, onQuickSwitchGroup, groupKey, isAdmin = false, ini
 
   // ── Scores day strip ── every calendar day spanned by the tournament's
   // matches, so browsing reveals "no matches" days rather than skipping them.
-  const scoreDays = React.useMemo(() => {
-    if (matches.length === 0) return [];
-    const dates = matches.map(m => new Date(m.utcDate));
-    const start = new Date(Math.min(...dates));
-    const end = new Date(Math.max(...dates));
-    start.setHours(0,0,0,0);
-    end.setHours(0,0,0,0);
-    const days = [];
-    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) days.push(new Date(d));
-    return days;
-  }, [matches]);
+  // Only days that HAVE matches — no scrolling/swiping through empty days.
+  const scoreDays = React.useMemo(() => matchDaysOf(matches), [matches]);
   const today = new Date(); today.setHours(0,0,0,0);
-  const defaultScoreDay = scoreDays.length === 0 ? today
-    : today < scoreDays[0] ? scoreDays[0]
-    : today > scoreDays[scoreDays.length - 1] ? scoreDays[scoreDays.length - 1]
-    : today;
+  const defaultScoreDay = defaultMatchDay(scoreDays, today);
   const effectiveScoreDay = selectedDay || defaultScoreDay;
   const leagueTabs = [["league","Players"],...(GROUPS[groupKey]?.families ? [["families","Families"]] : []),["teams","Teams"],["knockout","Table & KO"]];
-  const scoreMatchDayKeys = new Set(matches.map(m => dayKey(new Date(m.utcDate))));
   const dayMatches = matches
     .filter(m => sameDay(new Date(m.utcDate), effectiveScoreDay))
     .sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
@@ -7075,7 +7078,7 @@ function App({ onSwitchGroup, onQuickSwitchGroup, groupKey, isAdmin = false, ini
         )}
         {/* ── SCORES (combined day-by-day schedule + results, BBC-style day strip above) ── */}
         {tab === "scores" && !loading && (
-          <DaySwipe days={scoreDays} selected={effectiveScoreDay} onSelect={setSelectedDay} hasMatches={d => scoreMatchDayKeys.has(dayKey(d))}>
+          <DaySwipe days={scoreDays} selected={effectiveScoreDay} onSelect={setSelectedDay}>
             {dayMatches.length === 0
               ? <div style={{ color:C.muted, textAlign:"center", padding:32, fontSize:14 }}>No matches on this day</div>
               : <div className="league-grid fixture-grid">{dayMatches.map(m => <MatchCard key={m.id} m={m} ranked={ranked} upcoming={upcoming} pts={matchPtsById[m.id]} onMatchClick={openMatchModal} onTeamClick={openTeamModal} />)}</div>}

@@ -2669,6 +2669,7 @@
                     {isToday ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" })}
                   </span>
                   <span style={{ fontSize: 17, fontWeight: isSelected ? 800 : 500, color: isSelected ? C.text : C.muted }}>{d.getDate()}</span>
+                  <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: isSelected ? C.dim : C.muted, opacity: 0.8 }}>{d.toLocaleDateString(undefined, { month: "short" })}</span>
                 </button>
               );
             })}
@@ -2739,8 +2740,8 @@
     }
 
     // Swipe left/right anywhere on the Scores list (not just the day strip) to
-    // step to the next/previous day that HAS matches — empty days are skipped
-    // (still reachable by tapping the strip). Only clearly horizontal, quick
+    // step to the next/previous match day (the strip only lists days with
+    // matches, so there are no empty days to skip). Only clearly horizontal, quick
     // swipes count, so vertical scrolling is untouched.
     function DaySwipe({ days, selected, onSelect, hasMatches, children }) {
       const [anim, setAnim] = React.useState(null); // { key, dir } — slide only after a swipe
@@ -2800,22 +2801,19 @@
       const [selectedDay, setSelectedDay] = useState(null);
       const filter = useCompFilter(LSP + "lsw_scores_filter");
       const activeFilter = filter.active;
-      // Every calendar day spanned by the loaded matches (so browsing reveals
-      // empty days rather than skipping them), mirroring the WC Scores tab.
+      // Only days that HAVE matches in the selected competitions — no
+      // scrolling/swiping through empty days. Opens on today if it has games,
+      // else the next match day, else (season over) the last one.
+      const inFilter = (m) => activeFilter.length === 0 || activeFilter.indexOf(m.competition && m.competition.code) !== -1;
       const scoreDays = useMemo(() => {
-        if (matches.length === 0) return [];
-        const dates = matches.map(m => new Date(m.utcDate));
-        const start = new Date(Math.min(...dates)); start.setHours(0, 0, 0, 0);
-        const end = new Date(Math.max(...dates)); end.setHours(0, 0, 0, 0);
-        const days = [];
-        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) days.push(new Date(d));
-        return days;
-      }, [matches]);
+        const seen = {}, days = [];
+        matches.filter(inFilter).forEach(m => { const d = new Date(m.utcDate); d.setHours(0, 0, 0, 0); const k = dayKey(d); if (!seen[k]) { seen[k] = 1; days.push(d); } });
+        return days.sort((a, b) => a - b);
+      }, [matches, activeFilter.join(",")]);
       if (matches.length === 0) return <div style={{ color: C.muted, fontSize: 13, padding: 20, textAlign: "center" }}>No fixtures loaded yet.</div>;
       const anchor = new Date(anchorIso); anchor.setHours(0, 0, 0, 0);
-      const defaultDay = anchor < scoreDays[0] ? scoreDays[0]
-        : anchor > scoreDays[scoreDays.length - 1] ? scoreDays[scoreDays.length - 1] : anchor;
-      const effectiveDay = selectedDay || defaultDay;
+      const defaultDay = scoreDays.length === 0 ? anchor : (scoreDays.find(d => d >= anchor) || scoreDays[scoreDays.length - 1]);
+      const effectiveDay = selectedDay && scoreDays.some(d => sameDay(d, selectedDay)) ? selectedDay : defaultDay;
       const dayGames = matches
         .filter(m => sameDay(new Date(m.utcDate), effectiveDay))
         .filter(m => activeFilter.length === 0 || activeFilter.indexOf(m.competition && m.competition.code) !== -1)
@@ -2826,8 +2824,7 @@
             <DayPicker days={scoreDays} selected={effectiveDay} onSelect={setSelectedDay} />
           </div>
           <CompFilterPills filter={filter} />
-          <DaySwipe days={scoreDays} selected={effectiveDay} onSelect={setSelectedDay}
-            hasMatches={d => matches.some(m => sameDay(new Date(m.utcDate), d) && (activeFilter.length === 0 || activeFilter.indexOf(m.competition && m.competition.code) !== -1))}>
+          <DaySwipe days={scoreDays} selected={effectiveDay} onSelect={setSelectedDay}>
           <div style={{ padding: "0 14px" }}>
             {dayGames.length === 0
               ? <div style={{ color: C.muted, fontSize: 13, padding: "28px 0", textAlign: "center" }}>
