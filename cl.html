@@ -349,7 +349,7 @@
 </script>
 
 <script src="sim-seasons.js?v=2"></script>
-  <script src="cl-scoring.js?v=23"></script>
+  <script src="cl-scoring.js?v=24"></script>
 <!-- scoring.js defines PLAYERS, POT, PTS_INC, scorePlayers, deriveStages, etc.
      as classic-script globals (see scoring.js header comment for why it's a
      classic script and not type="module"). The Babel script below depends on
@@ -5000,7 +5000,8 @@ function InfoContent() {
                 { icon:"⚰️", label:"Wiped Out", desc:"First to lose all their teams", tone:"bad" },
                 { icon:"🍞", label:"Bread Winner", desc:"Carrying their family (highest share of its points) — family groups only", tone:"good" },
                 { icon:"🐑", label:"Black Sheep", desc:"Contributing the least to their family — family groups only", tone:"bad" },
-                { icon:"🎢", label:"Rollercoaster", desc:"Owns a club in the season's highest-scoring game (5+ goals)", tone:"good" },
+                { icon:"🎢", label:"Rollercoaster", desc:"Owns the winner of the season's highest-scoring game (5+ goals) — or either side if it was a draw", tone:"good" },
+                { icon:"🤢", label:"Motion Sickness", desc:"Owns the loser of the season's highest-scoring game (5+ goals)", tone:"bad" },
                 { icon:"🏠", label:"Fortress", desc:"Most home wins", tone:"good" },
                 { icon:"✈️", label:"Road Warriors", desc:"Most away wins", tone:"good" },
                 { icon:"🤝", label:"Draw Specialist", desc:"Most draws", tone:"bad" },

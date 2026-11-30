@@ -1300,12 +1300,21 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
     else if (as_ > hs) awayW[a] = (awayW[a] || 0) + 1;
     else { draws[h] = (draws[h] || 0) + 1; draws[a] = (draws[a] || 0) + 1; }
   });
-  // 🎢 Rollercoaster — owns a club in the season's highest-scoring game
+  // 🎢 Rollercoaster / 🤢 Motion Sickness — the season's highest-scoring game
+  // (5+ goals), split by side: the winner's owners (both owners on a draw)
+  // get Rollercoaster (good); the loser's owners get Motion Sickness (bad) —
+  // losing 9–1 shouldn't earn a pat on the back.
   let roller = null;
   finRaw.forEach(m => { const g = m.score.fullTime.home + m.score.fullTime.away; if (!roller || g > roller.g) roller = { g, m }; });
   if (roller && roller.g >= 5) {
     const { m } = roller;
-    [...new Set([...ownersOf(m.homeTeam.tla), ...ownersOf(m.awayTeam.tla)])].forEach(n => add(n, { icon:"🎢", label:"Rollercoaster", desc:`In the season's wildest game: ${clubName(m.homeTeam.tla)} ${m.score.fullTime.home}–${m.score.fullTime.away} ${clubName(m.awayTeam.tla)}`, tone:"good" }));
+    const hs = m.score.fullTime.home, as_ = m.score.fullTime.away;
+    const line = `${clubName(m.homeTeam.tla)} ${hs}–${as_} ${clubName(m.awayTeam.tla)}`;
+    const winC = hs > as_ ? m.homeTeam.tla : as_ > hs ? m.awayTeam.tla : null;
+    const loseC = hs > as_ ? m.awayTeam.tla : as_ > hs ? m.homeTeam.tla : null;
+    const up = winC ? ownersOf(winC) : [...new Set([...ownersOf(m.homeTeam.tla), ...ownersOf(m.awayTeam.tla)])];
+    up.forEach(n => add(n, { icon:"🎢", label:"Rollercoaster", desc:`On the right side of the season's wildest game: ${line}`, tone:"good" }));
+    if (loseC) ownersOf(loseC).forEach(n => add(n, { icon:"🤢", label:"Motion Sickness", desc:`On the wrong end of the season's wildest game: ${line}`, tone:"bad" }));
   }
   // 🏠 Fortress / ✈️ Road Warriors / 🤝 Draw Specialist
   const fort = perPlayerMost(homeW, 2);
