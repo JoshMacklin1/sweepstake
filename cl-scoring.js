@@ -1340,7 +1340,7 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
   });
   if (hot) hot.o.forEach(n => add(n, { icon:"🔥", label:"Hot Streak", desc:`${clubName(hot.c)} have won ${hot.n} in a row`, tone:"good" }));
   if (cold) cold.o.forEach(n => add(n, { icon:"🧊", label:"Cold Streak", desc:`${clubName(cold.c)} are ${cold.n} games without a win`, tone:"bad" }));
-  // 🍾 Bottler (Pot 1 club beaten by a Pot 3/4 side) / 😜 Spoilsport (Pot 3/4 club holds a Pot 1) — most recent
+  // 🍼 Bottler (Pot 1 club beaten by a Pot 3/4 side) / 😜 Spoilsport (Pot 3/4 club holds a Pot 1) — most recent
   let bottle = null, spoil = null;
   finRaw.forEach(m => {
     const h = m.homeTeam.tla, a = m.awayTeam.tla, hs = m.score.fullTime.home, as_ = m.score.fullTime.away;
@@ -1350,7 +1350,7 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
       else if (fd === ff) spoil = { fav, dog, m };
     });
   });
-  if (bottle) ownersOf(bottle.fav).forEach(n => add(n, { icon:"🍾", label:"Bottler", desc:`${clubName(bottle.fav)} beaten by Pot ${potOf(bottle.dog)} ${clubName(bottle.dog)}`, tone:"bad" }));
+  if (bottle) ownersOf(bottle.fav).forEach(n => add(n, { icon:"🍼", label:"Bottler", desc:`${clubName(bottle.fav)} beaten by Pot ${potOf(bottle.dog)} ${clubName(bottle.dog)}`, tone:"bad" }));
   if (spoil) ownersOf(spoil.dog).forEach(n => add(n, { icon:"😜", label:"Spoilsport", desc:`${clubName(spoil.dog)} held Pot 1 ${clubName(spoil.fav)}`, tone:"good" }));
   // 👯 Double Trouble — two of your clubs won on the same day (most recent)
   let dbl = null;
