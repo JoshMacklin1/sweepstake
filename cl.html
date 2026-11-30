@@ -645,7 +645,7 @@ function defaultMatchDay(days, today) {
 // additionally gets small arrow buttons overlaid on the fades (same
 // mobile-hidden/desktop-shown convention as the existing HScrollButtons used
 // for the bracket and bump chart).
-function DayPicker({ days, selected, onSelect }) {
+function DayPicker({ days, selected, onSelect, focus = null, focusLabel = "Next" }) {
   const scrollRef = React.useRef(null);
   const selectedKey = dayKey(selected);
   const today = new Date();
@@ -661,7 +661,13 @@ function DayPicker({ days, selected, onSelect }) {
 
   React.useEffect(() => {
     const el = scrollRef.current?.querySelector(`[data-daykey="${selectedKey}"]`);
-    if (el) el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    // Centre the chosen day by scrolling the STRIP itself (scrollIntoView
+    // was unreliable on desktop — it could scroll the page instead).
+    const strip = scrollRef.current;
+    if (el && strip) {
+      const r = el.getBoundingClientRect(), sr = strip.getBoundingClientRect();
+      strip.scrollTo({ left: strip.scrollLeft + (r.left - sr.left) - (sr.width - r.width) / 2, behavior: "smooth" });
+    }
     // scrollIntoView is a smooth/async scroll — re-check once it's settled
     // so the fades/arrows reflect where the strip actually lands.
     const t = setTimeout(checkEdges, 350);
@@ -691,17 +697,18 @@ function DayPicker({ days, selected, onSelect }) {
           const key = dayKey(d);
           const isSelected = key === selectedKey;
           const isToday = sameDay(d, today);
+          const isFocus = focus ? key === dayKey(focus) : isToday; // the live / today / next match day
           return (
             <button key={key} data-daykey={key} onClick={() => onSelect(d)} style={{
               flex: "0 0 auto", minWidth: 56, scrollSnapAlign: "center",
               display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
               padding: "6px 4px 8px", border: "none", cursor: "pointer",
               borderRadius: 8,
-              background: isToday ? "rgba(34,197,94,0.18)" : "transparent",
+              background: isFocus ? "rgba(34,197,94,0.18)" : "transparent",
               borderBottom: `3px solid ${isSelected ? C.accent : "transparent"}`,
             }}>
               <span style={{ fontSize: 12, fontWeight: isSelected ? 800 : 500, color: isSelected ? C.text : C.muted }}>
-                {isToday ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" })}
+                {isFocus ? (isToday && focusLabel === "Next" ? "Today" : focusLabel) : isToday ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" })}
               </span>
               <span style={{ fontSize: 17, fontWeight: isSelected ? 800 : 500, color: isSelected ? C.text : C.muted }}>
                 {d.getDate()}
@@ -6634,7 +6641,12 @@ function App({ onSwitchGroup, onQuickSwitchGroup, groupKey, isAdmin = false, ini
   // Only days that HAVE matches — no scrolling/swiping through empty days.
   const scoreDays = React.useMemo(() => matchDaysOf(matches), [matches]);
   const today = new Date(); today.setHours(0,0,0,0);
-  const defaultScoreDay = defaultMatchDay(scoreDays, today);
+  // The day to open on AND highlight: a live game's day, else today if it has
+  // games, else the next match day (else, season over, the last one).
+  const liveScoreMatch = matches.find(m => m.status === "IN_PLAY" || m.status === "PAUSED");
+  const liveScoreDay = liveScoreMatch ? (() => { const d = new Date(liveScoreMatch.utcDate); d.setHours(0,0,0,0); return d; })() : null;
+  const defaultScoreDay = liveScoreDay || defaultMatchDay(scoreDays, today);
+  const scoreFocusLabel = liveScoreDay ? "Live" : sameDay(defaultScoreDay, today) ? "Today" : defaultScoreDay > today ? "Next" : "Last";
   const effectiveScoreDay = selectedDay || defaultScoreDay;
   const leagueTabs = [["league","Players"],...(GROUPS[groupKey]?.families ? [["families","Families"]] : []),["teams","Teams"],["knockout","Table & KO"]];
   const dayMatches = matches
@@ -6896,7 +6908,7 @@ function App({ onSwitchGroup, onQuickSwitchGroup, groupKey, isAdmin = false, ini
         )}
         {tab === "scores" && !loading && scoreDays.length > 0 && (
           <div className="sweeps-nav">
-            <DayPicker days={scoreDays} selected={effectiveScoreDay} onSelect={setSelectedDay} />
+            <DayPicker days={scoreDays} selected={effectiveScoreDay} onSelect={setSelectedDay} focus={defaultScoreDay} focusLabel={scoreFocusLabel} />
           </div>
         )}
         {devMode && (

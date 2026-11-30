@@ -2646,7 +2646,7 @@
     // ── Scores day strip — the WC app's DayPicker: a horizontally-scrollable
     //    row of date pills (fades + desktop arrows), auto-centring the selected
     //    day, snap, no visible scrollbar.
-    function DayPicker({ days, selected, onSelect }) {
+    function DayPicker({ days, selected, onSelect, focus = null, focusLabel = "Next" }) {
       const scrollRef = useRef(null);
       const selectedKey = dayKey(selected);
       const today = new Date();
@@ -2660,7 +2660,13 @@
       };
       useEffect(() => {
         const el = scrollRef.current && scrollRef.current.querySelector(`[data-daykey="${selectedKey}"]`);
-        if (el) el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        // Centre the chosen day by scrolling the STRIP itself (scrollIntoView
+        // was unreliable on desktop — it could scroll the page instead).
+        const strip = scrollRef.current;
+        if (el && strip) {
+          const r = el.getBoundingClientRect(), sr = strip.getBoundingClientRect();
+          strip.scrollTo({ left: strip.scrollLeft + (r.left - sr.left) - (sr.width - r.width) / 2, behavior: "smooth" });
+        }
         const t = setTimeout(checkEdges, 350);
         return () => clearTimeout(t);
       }, [selectedKey]);
@@ -2679,16 +2685,17 @@
               const key = dayKey(d);
               const isSelected = key === selectedKey;
               const isToday = sameDay(d, today);
+              const isFocus = focus ? key === dayKey(focus) : isToday; // the live / today / next match day
               return (
                 <button key={key} data-daykey={key} onClick={() => onSelect(d)} style={{
                   flex: "0 0 auto", minWidth: 56, scrollSnapAlign: "center",
                   display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
                   padding: "6px 4px 8px", border: "none", cursor: "pointer", borderRadius: 8,
-                  background: isToday ? "rgba(34,197,94,0.18)" : "transparent",
+                  background: isFocus ? "rgba(34,197,94,0.18)" : "transparent",
                   borderBottom: `3px solid ${isSelected ? C.accent : "transparent"}`,
                 }}>
                   <span style={{ fontSize: 12, fontWeight: isSelected ? 800 : 500, color: isSelected ? C.text : C.muted }}>
-                    {isToday ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" })}
+                    {isFocus ? (isToday && focusLabel === "Next" ? "Today" : focusLabel) : isToday ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" })}
                   </span>
                   <span style={{ fontSize: 17, fontWeight: isSelected ? 800 : 500, color: isSelected ? C.text : C.muted }}>{d.getDate()}</span>
                   <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: isSelected ? C.dim : C.muted, opacity: 0.8 }}>{d.toLocaleDateString(undefined, { month: "short" })}</span>
@@ -2843,7 +2850,7 @@
       return (
         <div>
           <div style={{ padding: "0 8px 12px" }}>
-            <DayPicker days={scoreDays} selected={effectiveDay} onSelect={setSelectedDay} />
+            <DayPicker days={scoreDays} selected={effectiveDay} onSelect={setSelectedDay} focus={defaultDay} focusLabel={sameDay(defaultDay, anchor) ? "Today" : defaultDay > anchor ? "Next" : "Last"} />
           </div>
           <CompFilterPills filter={filter} />
           <DaySwipe days={scoreDays} selected={effectiveDay} onSelect={setSelectedDay}>
