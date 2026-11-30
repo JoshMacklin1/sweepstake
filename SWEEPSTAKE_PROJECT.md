@@ -182,7 +182,7 @@ game), so per-leg bonuses would need a separate path. Replay invariants still ho
 
 **Accolades** (badges only, `computeBadges`, from real per-leg results): 🎢 Rollercoaster / 🤢 Motion Sickness (season's
 highest-scoring game, 5+ — winner's owners get Rollercoaster, loser's get Motion Sickness; a draw gives both sides Rollercoaster), 🏠 Fortress / ✈️ Road Warriors / 🤝 Draw Specialist (most home wins / away
-wins / draws, 2+), 🔥 Hot Streak / 🧊 Cold Streak (longest current win / winless run, 3+), 🍾 Bottler /
+wins / draws, 2+), 🔥 Hot Streak / 🧊 Cold Streak (longest current win / winless run, 3+), 🍼 Bottler /
 😜 Spoilsport (Pot 1 beaten by / held by a Pot 3–4 side, most recent), 👯 Double Trouble (two clubs
 won the same night), 🎯 Penalty Kings (won a shoot-out), 💔 Nearly Men (out of a two-legged tie by one
 goal or on pens), 🧘 Steady Eddie (highest share of club games that earned points, 6+ games).
