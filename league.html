@@ -2099,6 +2099,26 @@
       );
     }
 
+    // Accolade carousel order: fair, not league order. Players are shuffled
+    // (fresh each page visit, stable while on the page so the 60s refresh
+    // doesn't jumble the carousel), then dealt round-robin — everyone's 1st
+    // accolade before anyone's 2nd — so the leaders, already top of the table,
+    // don't hog the opening slides. NEW ones stay first, dealt the same way.
+    const ACC_ORDER_SEED = Math.random().toString(36).slice(2);
+    function accHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+    function fairAccoladeOrder(items) {
+      const deal = (list) => {
+        const by = {};
+        list.forEach(b => { (by[b.name] = by[b.name] || []).push(b); });
+        const names = Object.keys(by).sort((a, b) => accHash(ACC_ORDER_SEED + a) - accHash(ACC_ORDER_SEED + b));
+        names.forEach(n => by[n].sort((a, b) => accHash(ACC_ORDER_SEED + n + a.label) - accHash(ACC_ORDER_SEED + n + b.label)));
+        const out = [];
+        for (let r = 0; out.length < list.length; r++) names.forEach(n => { if (by[n][r]) out.push(by[n][r]); });
+        return out;
+      };
+      return [...deal(items.filter(b => b.isNew)), ...deal(items.filter(b => !b.isNew))];
+    }
+
     // ── New-accolades carousel — full-width cards that advance on their own
     //    every AUTO_MS (looping) and can be swiped (native scroll-snap). Any
     //    touch / scroll by the user pauses auto-advance for PAUSE_MS. ─────────
@@ -2178,7 +2198,7 @@
           {newAccolades.length === 0 ? (
             <div style={{ ...s.card, padding: "14px", fontSize: 12, color: C.muted, marginBottom: 16 }}>No new accolades in the last 7 days.</div>
           ) : (
-            <AccoladeCarousel items={newAccolades} onOpen={openPlayerModal} />
+            <AccoladeCarousel items={fairAccoladeOrder(newAccolades)} onOpen={openPlayerModal} />
           )}
       </>);
       const gwEmbed = <GameweekTab key={group ? group.code : "g"} embedded group={group} matches={matches} ranked={ranked} matchPtsById={matchPtsById} anchorIso={anchorIso} onTeamClick={openTeamModal} onMatchClick={openMatchModal} onPlayerClick={openPlayerModal} afterPitch={accoladesPanel} />;
