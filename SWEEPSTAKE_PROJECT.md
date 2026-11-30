@@ -70,6 +70,8 @@ end-to-end against the 2025-26 replay data.
 
 ### Editions
 
+**CL desktop + invite link.** `cl.html` on desktop (≥768px): the sidebar + content column (260 + 760px) is **centred** via the CSS var `--sb-left` (`max(0px, (100vw − 1020px)/2)`), used by the sidebar strip, nav, `#sidebar-header` brand, `#root` margin and the card/info pop-over backdrops. `SwipePanes`' "swipe ‹ ›" hint (`.swipe-hint`) is hidden on desktop. Branding is **Sweepstaker** with the Sweepstaker logo (`sweepstaker-logo.svg`, decoded from league.html's `LOGO_SRC`) in the sidebar, mobile header, code gate and admin selector. **Invite link** `cl.html?g=SILVERSTREAM` (any group code, case-insensitive, never ADMIN) skips the code screen: `groupFromLink()` stores the group like a typed code and strips `?g=` from the address bar.
+
 **Default landing = Champions League Edition.** The installed "Sweepstaker" app (`league.webmanifest`, now also linked from `cl.html` along with the Sweepstaker title/icon) has `start_url: cl.html`. Home-screen installs made earlier still start on `league.html` (iOS never refreshes it), so `league.html`'s head script redirects to `cl.html` when it is running standalone **and** is the session's first page (`sessionStorage.sw_app_landed`, also set by `cl.html`) **and** has no query/hash (invite links untouched). Switching to Top 5 from the menu mid-session is therefore not bounced; a normal browser tab on `league.html` is never redirected.
 
 | Edition | Page | Notes |
