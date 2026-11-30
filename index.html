@@ -118,6 +118,8 @@
       /* Desktop: stay a centred windowed card — a sheet sliding up off a
          huge viewport doesn't read as a native pattern there, unlike mobile. */
       .detail-backdrop { align-items: center; left: 260px !important; right: auto !important; width: min(760px, calc(100vw - 260px)) !important; }
+      /* Watch the Race: fills the content column, not the whole screen */
+      .race-modal { left: 260px !important; right: auto !important; width: min(760px, calc(100vw - 260px)) !important; }
       .detail-sheet { max-width: 520px; max-height: 82vh; border-radius: 16px; animation: modalIn 0.18s ease-out; }
       .sheet-handle { display: none; }
       /* Centre the pop-over over the CONTENT column (right of the 260px sidebar,
@@ -2174,7 +2176,7 @@ function BarRaceModal({ history, allRanked, bucketLabels = [], elimByFrame = [],
   const ROW_H = `${100 / n}%`;
 
   return (
-    <div style={{ position:"fixed", inset:0, zIndex:60, background:C.bg, display:"flex", flexDirection:"column" }}>
+    <div className="race-modal" style={{ position:"fixed", inset:0, zIndex:60, background:C.bg, display:"flex", flexDirection:"column" }}>
       {/* Header */}
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"12px 16px", borderBottom:`1px solid ${C.border}`, flexShrink:0 }}>
         <div style={{ fontSize:15, fontWeight:800, color:C.text }}>🏁 {isFamily ? "Family Race" : "The Race"}</div>
