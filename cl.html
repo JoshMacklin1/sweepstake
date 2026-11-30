@@ -129,6 +129,9 @@
       body { background: #000000; }
       #sidebar-header { left: calc(var(--sb-left) + 12px) !important; }
       .swipe-hint { display: none !important; } /* nothing to swipe with a mouse — click the titles */
+      /* Watch the Race: fills the content column, not the whole screen — bars
+         stay short enough to read name ↔ score at a glance. */
+      .race-modal { left: calc(var(--sb-left) + 260px) !important; right: auto !important; width: min(760px, calc(100vw - 260px)) !important; }
       .hscroll-nav {
         display: flex;
         position: sticky;
@@ -2266,7 +2269,7 @@ function BarRaceModal({ history, allRanked, bucketLabels = [], elimByFrame = [],
   const ROW_H = `${100 / n}%`;
 
   return (
-    <div style={{ position:"fixed", inset:0, zIndex:60, background:C.bg, display:"flex", flexDirection:"column" }}>
+    <div className="race-modal" style={{ position:"fixed", inset:0, zIndex:60, background:C.bg, display:"flex", flexDirection:"column" }}>
       {/* Header */}
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"12px 16px", borderBottom:`1px solid ${C.border}`, flexShrink:0 }}>
         <div style={{ fontSize:15, fontWeight:800, color:C.text }}>🏁 {isFamily ? "Family Race" : "The Race"}</div>
@@ -2317,11 +2320,11 @@ function BarRaceModal({ history, allRanked, bucketLabels = [], elimByFrame = [],
                         const out = elimNow.has(t.code);
                         const url = flag(t.code);
                         return (
-                          <div key={t.code} style={{ position:"relative", width:22, height:15, flexShrink:0 }}>
+                          <div key={t.code} style={{ position:"relative", width:20, height:20, flexShrink:0 }}>
                             <div style={{
-                              position:"absolute", inset:0, borderRadius:2,
-                              backgroundImage: url ? `url(${url})` : "none", backgroundColor:C.border,
-                              backgroundSize:"cover", backgroundPosition:"center",
+                              position:"absolute", inset:0,
+                              backgroundImage: url ? `url(${url})` : "none", backgroundColor: url ? "transparent" : C.border,
+                              backgroundSize:"contain", backgroundRepeat:"no-repeat", backgroundPosition:"center", // crests: whole badge, never cropped
                               filter: out ? "grayscale(1)" : "none", opacity: out ? 0.4 : 1,
                             }}/>
                             {out && (
