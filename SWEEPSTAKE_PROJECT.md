@@ -129,7 +129,10 @@ league-app CL share links included).
   pane only in family groups — Caversham; no separate Leading Family card) →
   **accolades carousel** (`AccoladeCarousel`: auto-advances every 4s, swipeable,
   touch pauses 8s; new-in-24h first with a NEW tag, then everyone's current
-  accolades) → **Recent Results ⇄ Up Next** (same `SwipePanes`;
+  accolades; each group ordered by `fairAccoladeOrder` — players shuffled per
+  page visit (stable while on the page), then dealt round-robin so everyone's
+  1st accolade comes before anyone's 2nd and the leaders don't hog the opening
+  slides; same helper in the WC and Top 5 carousels) → **Recent Results ⇄ Up Next** (same `SwipePanes`;
   Results starts with any live games, then the last 24h; Up Next rows show a
   ticking `KickoffCountdown` instead of the date; the Recent Results pane is
   dropped entirely when it would be empty — `SwipePanes` with one pane hides

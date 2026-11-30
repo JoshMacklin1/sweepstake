@@ -3993,6 +3993,26 @@ function AllAccoladesModal({ ranked, badges, onClose, onPlayerClick }) {
   );
 }
 
+// Accolade carousel order: fair, not league order. Players are shuffled
+// (fresh each page visit, stable while on the page so the 60s refresh
+// doesn't jumble the carousel), then dealt round-robin — everyone's 1st
+// accolade before anyone's 2nd — so the leaders, already top of the table,
+// don't hog the opening slides. NEW ones stay first, dealt the same way.
+const ACC_ORDER_SEED = Math.random().toString(36).slice(2);
+function accHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function fairAccoladeOrder(items) {
+  const deal = (list) => {
+    const by = {};
+    list.forEach(b => { (by[b.name] = by[b.name] || []).push(b); });
+    const names = Object.keys(by).sort((a, b) => accHash(ACC_ORDER_SEED + a) - accHash(ACC_ORDER_SEED + b));
+    names.forEach(n => by[n].sort((a, b) => accHash(ACC_ORDER_SEED + n + a.label) - accHash(ACC_ORDER_SEED + n + b.label)));
+    const out = [];
+    for (let r = 0; out.length < list.length; r++) names.forEach(n => { if (by[n][r]) out.push(by[n][r]); });
+    return out;
+  };
+  return [...deal(items.filter(b => b.isNew)), ...deal(items.filter(b => !b.isNew))];
+}
+
 // BBC/email-digest-style homepage — a snapshot of yesterday, now, and what's
 // next, mirroring the daily email's sections so the two feel like the same
 // product. Pure read-only summary view; "Open the full table" hands off to
@@ -4160,7 +4180,7 @@ function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, mat
   return (
     <div>
       <MatchFocusCard matches={matches} ranked={ranked} matchPtsById={matchPtsById} onMatchClick={openMatchModal} />
-      {/* Accolades carousel — new (last 24h) first, then everyone's current ones */}
+      {/* Accolades carousel — new (last 24h) first, then everyone's current ones, each dealt fairly (fairAccoladeOrder) */}
       {(() => {
         const newKeys = new Set(newAccolades.map(b => b.name + "|" + b.label));
         const items = [
@@ -4176,7 +4196,7 @@ function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, mat
             </div>
             {items.length === 0
               ? <div style={{ ...s.card, padding:"14px", fontSize:12, color:C.muted, marginBottom:16 }}>No accolades yet.</div>
-              : <AccoladeCarousel items={items} onOpen={openPlayer} />}
+              : <AccoladeCarousel items={fairAccoladeOrder(items)} onOpen={openPlayer} />}
           </>
         );
       })()}
