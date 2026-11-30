@@ -180,8 +180,8 @@ so every replay / table / match-points path includes them; pot-scaled like the w
 Knockout legs don't pay them: the scoring engine reads ties on aggregate (a 1st leg isn't scored as a
 game), so per-leg bonuses would need a separate path. Replay invariants still hold at all 9 dates.
 
-**Accolades** (badges only, `computeBadges`, from real per-leg results): 🎢 Rollercoaster (season's
-highest-scoring game, 5+), 🏠 Fortress / ✈️ Road Warriors / 🤝 Draw Specialist (most home wins / away
+**Accolades** (badges only, `computeBadges`, from real per-leg results): 🎢 Rollercoaster / 🤢 Motion Sickness (season's
+highest-scoring game, 5+ — winner's owners get Rollercoaster, loser's get Motion Sickness; a draw gives both sides Rollercoaster), 🏠 Fortress / ✈️ Road Warriors / 🤝 Draw Specialist (most home wins / away
 wins / draws, 2+), 🔥 Hot Streak / 🧊 Cold Streak (longest current win / winless run, 3+), 😬 Bottler /
 🛡️ Spoilsport (Pot 1 beaten by / held by a Pot 3–4 side, most recent), 👯 Double Trouble (two clubs
 won the same night), 🎯 Penalty Kings (won a shoot-out), 💔 Nearly Men (out of a two-legged tie by one
