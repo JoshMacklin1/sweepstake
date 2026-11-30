@@ -693,6 +693,9 @@ function DayPicker({ days, selected, onSelect, focus = null, focusLabel = "Next"
         display: "flex", overflowX: "auto", WebkitOverflowScrolling: "touch",
         scrollSnapType: "x proximity",
       }}>
+        {/* Half-strip spacers at both ends so even the first/last match day
+            (e.g. before the knockout dates are known) can scroll to the centre. */}
+        <div aria-hidden="true" style={{ flex: "0 0 calc(50% - 28px)" }} />
         {days.map(d => {
           const key = dayKey(d);
           const isSelected = key === selectedKey;
@@ -719,6 +722,7 @@ function DayPicker({ days, selected, onSelect, focus = null, focusLabel = "Next"
             </button>
           );
         })}
+        <div aria-hidden="true" style={{ flex: "0 0 calc(50% - 28px)" }} />
       </div>
       {!atStart && <div style={{ position:"absolute", top:0, left:0, bottom:0, width:36, pointerEvents:"none",
         background:`linear-gradient(to right, ${C.bg} 0%, transparent 100%)` }} />}
