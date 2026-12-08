@@ -271,15 +271,25 @@ var GROUP_WIN_PTS  = [1,  2,  4,  6];
 var GROUP_DRAW_PTS = [0,  1,  2,  3];
 
 // Score bonuses (league phase, on top of W/D), pot-scaled like the win points
-// so favourites' frequent big wins don't run away with them (2025-26 rates:
-// clean sheet ~25% in every pot; won by 3+ Pot 1 25% … Pot 4 7%).
-var CLEAN_SHEET_PTS = [1, 1, 2, 3];   // conceded 0
-var THRASHING_PTS   = [1, 2, 4, 6];   // won by 3+
-var THRASHING_MARGIN = 3;
+// so favourites' frequent big games don't run away with them. Modelled on the
+// Six Nations bonus points (try bonus for 4+ tries whatever the result; losing
+// bonus for a narrow defeat):
+//   • Clean sheet — conceded 0
+//   • Goal Fest   — SCORED 4+ goals, win, draw or lose (was "won by 3+")
+//   • Losing bonus — lost by exactly one goal
+// 2025-26 rates: clean sheet ~25%; 4+ goals 12%; lost by one 16% of club-games.
+var CLEAN_SHEET_PTS  = [1, 1, 2, 3];   // conceded 0
+var GOAL_FEST_PTS    = [1, 2, 4, 6];   // scored 4+
+var GOAL_FEST_GOALS  = 4;
+var LOSING_BONUS_PTS = [0, 1, 1, 2];   // lost by one goal
+// Old names kept so an older cl.html (cached) still renders its Rules table.
+var THRASHING_PTS = GOAL_FEST_PTS, THRASHING_MARGIN = GOAL_FEST_GOALS;
 function groupBonusPts(code, gf, ga) {
   if (gf == null || ga == null) return 0;
   const pot = potOf(code) - 1;
-  return (ga === 0 ? CLEAN_SHEET_PTS[pot] : 0) + (gf - ga >= THRASHING_MARGIN ? THRASHING_PTS[pot] : 0);
+  return (ga === 0 ? CLEAN_SHEET_PTS[pot] : 0)
+       + (gf >= GOAL_FEST_GOALS ? GOAL_FEST_PTS[pot] : 0)
+       + (ga - gf === 1 ? LOSING_BONUS_PTS[pot] : 0);
 }
 // gf/ga optional: with them, a result's score bonuses are included.
 function groupGamePts(code, result, gf, ga) {
@@ -1737,7 +1747,7 @@ function deriveHistory(matches) {
       [[h, hResult, hs, as_], [a, aResult, as_, hs]].forEach(([code, result, gf, ga]) => {
         const pls = teamPlayer[code] || [];
         pls.forEach(pl => {
-          if (result !== "L") running[pl] = (running[pl] || 0) + groupGamePts(code, result, gf, ga);
+          running[pl] = (running[pl] || 0) + groupGamePts(code, result, gf, ga); // losses can earn bonuses now
         });
       });
 
@@ -1912,8 +1922,11 @@ function deriveSparklineHistory(matches) {
       [[h, hResult, hs, as_], [a, aResult, as_, hs]].forEach(([code, result, gf, ga]) => {
         const pls = teamPlayer[code] || [];
         pls.forEach(pl => {
-          if (result !== "L") {
-            running[pl] = (running[pl] || 0) + groupGamePts(code, result, gf, ga);
+          const gpts = groupGamePts(code, result, gf, ga);
+          // Frame trigger: any win/draw, or a loss that earned a bonus (kept in
+          // step with deriveRaceEliminations / deriveRaceStages below).
+          if (result !== "L" || gpts > 0) {
+            running[pl] = (running[pl] || 0) + gpts;
             changedPlayers.add(pl);
           }
         });
@@ -2117,7 +2130,7 @@ function deriveTeamHistory(matches) {
       else if (as_ > hs) { hR = "L"; aR = "W"; }
       else               { hR = "D"; aR = "D"; }
       [[h, hR, hs, as_], [a, aR, as_, hs]].forEach(([c, r, gf, ga]) => {
-        if (c && (c in running) && r !== "L") { const p = groupGamePts(c, r, gf, ga); if (p) { running[c] += p; changed = true; } }
+        if (c && (c in running)) { const p = groupGamePts(c, r, gf, ga); if (p) { running[c] += p; changed = true; } }
       });
       if (h && a) {
         if (!grpPts[h]) { grpPts[h]=0; grpGF[h]=0; grpGA[h]=0; }
@@ -2221,7 +2234,7 @@ function deriveRaceEliminations(matches) {
       if (hs > as_)      { hResult = "W"; aResult = "L"; }
       else if (as_ > hs) { hResult = "L"; aResult = "W"; }
       else               { hResult = "D"; aResult = "D"; }
-      [[h, hResult], [a, aResult]].forEach(([code, result]) => { if (result !== "L" && owned(code)) changed = true; });
+      [[h, hResult, hs, as_], [a, aResult, as_, hs]].forEach(([code, result, gf, ga]) => { if (owned(code) && (result !== "L" || groupGamePts(code, result, gf, ga) > 0)) changed = true; });
       if (goalDroughtPts(m) > 0) changed = true;
       if (h && a) {
         if (!grpPts[h]) { grpPts[h]=0; grpGF[h]=0; grpGA[h]=0; }
@@ -2317,7 +2330,7 @@ function deriveRaceStages(matches) {
       if (hs > as_)      { hResult = "W"; aResult = "L"; }
       else if (as_ > hs) { hResult = "L"; aResult = "W"; }
       else               { hResult = "D"; aResult = "D"; }
-      [[h, hResult], [a, aResult]].forEach(([code, result]) => { if (result !== "L" && owned(code)) changed = true; });
+      [[h, hResult, hs, as_], [a, aResult, as_, hs]].forEach(([code, result, gf, ga]) => { if (owned(code) && (result !== "L" || groupGamePts(code, result, gf, ga) > 0)) changed = true; });
       if (goalDroughtPts(m) > 0) changed = true;
       if (h && a) {
         if (!grpPts[h]) { grpPts[h]=0; grpGF[h]=0; grpGA[h]=0; }
