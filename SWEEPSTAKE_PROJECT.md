@@ -179,7 +179,15 @@ so every replay / table / match-points path includes them; pot-scaled like the w
 | Bonus | Pot 1 | Pot 2 | Pot 3 | Pot 4 | 2025-26 rate |
 |---|---|---|---|---|---|
 | 🧱 Clean sheet (`CLEAN_SHEET_PTS`) | 1 | 1 | 2 | 3 | ~25% of team-games, every pot |
-| 💥 Thrashing — win by 3+ (`THRASHING_PTS`) | 1 | 2 | 4 | 6 | Pot 1 25% … Pot 4 7% |
+| 🎆 Goal Fest — scored 4+, any result (`GOAL_FEST_PTS`, `GOAL_FEST_GOALS`) | 1 | 2 | 4 | 6 | 12% of team-games |
+| 🤏 Losing bonus — lost by exactly 1 (`LOSING_BONUS_PTS`) | 0 | 1 | 1 | 2 | 16% of team-games |
+
+Six Nations-style (try bonus for 4+ tries whatever the result; losing bonus for a narrow defeat).
+Goal Fest replaced the old 💥 Thrashing bonus (won by 3+) from MD7 of 2026-27, applied
+retroactively to every game (user's call). `THRASHING_PTS`/`THRASHING_MARGIN` remain as aliases
+for a cached older cl.html. Because a LOSS can now score, the history paths (sparkline, race,
+team history, race eliminations/stages) count losses too and push a frame when a win/draw OR a
+bonus-earning loss happens — keep those triggers in step or the race frames misalign.
 
 Knockout legs don't pay them: the scoring engine reads ties on aggregate (a 1st leg isn't scored as a
 game), so per-leg bonuses would need a separate path. Replay invariants still hold at all 9 dates.
