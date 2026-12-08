@@ -122,10 +122,9 @@ league-app CL share links included).
   `objectFit:contain`; **Table & KO** view = `LeaguePhaseTable` (cut lines at 8
   and 24) + a two-legged `KnockoutBracket` (Play-offs 8 · Last 16 8 · QF · SF ·
   Final; aggregate on the card, legs underneath); Home "Table & Knockouts"
-  card shows the top 10 until the play-off draw. **Home order:** **🔴 Live now**
-  carousel (only while games are live — `liveNow`; `AccoladeCarousel` with a
-  `renderItem` of `HomeMatchRow`, red edge, auto-advances/swipeable; no
-  next-game banner otherwise) → **Top Players ⇄ Top Teams ⇄ Families** (`SwipePanes`: swipe or tap a
+  card shows the top 10 until the play-off draw. **Home order:** (no live / next-game banner at the top — live games show in
+  the Matchday block's Scores pane, which opens on the live round; the
+  `AccoladeCarousel` `renderItem`/`edge` props from that experiment remain) → **Top Players ⇄ Top Teams ⇄ Families** (`SwipePanes`: swipe or tap a
   title; dots; no auto-advance; strip height follows the visible pane; Families
   pane only in family groups — Caversham; no separate Leading Family card) →
   **accolades carousel** (`AccoladeCarousel`: auto-advances every 4s, swipeable,

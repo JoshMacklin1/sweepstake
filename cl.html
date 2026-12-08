@@ -4387,20 +4387,6 @@ function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, mat
 
   return (
     <div>
-      {/* Live now — a carousel of the games in play (same feel as Accolades:
-          auto-advances, swipeable). Only while something is live; otherwise
-          nothing here (no "next game" banner). */}
-      {liveNow.length > 0 && (
-        <>
-          <div style={{ display:"flex", alignItems:"center", gap:6, margin:"2px 2px 8px" }}>
-            <span style={{ width:7, height:7, borderRadius:"50%", background:C.red, display:"inline-block", animation:"pulse-red 1.6s ease-in-out infinite" }} />
-            <span style={{ fontSize:11, color:C.dim, fontWeight:700, letterSpacing:"0.1em", textTransform:"uppercase" }}>Live now</span>
-            {liveNow.length > 1 && <span style={{ fontSize:11, color:C.muted, fontWeight:700 }}>· {liveNow.length} games</span>}
-          </div>
-          <AccoladeCarousel items={liveNow} edge={C.red} label="Live game"
-            renderItem={(m) => <HomeMatchRow m={m} ranked={ranked} pts={matchPtsById[m.id]} onMatchClick={openMatchModal} isLast banners />} />
-        </>
-      )}
       {/* Top Players ⇄ Top Teams — swipe (or tap the titles) between the two */}
       <SwipePanes panes={[
         { icon: "🏆", title: "Top Players", linkLabel: "View all players", empty: topThree.length === 0 ? "No standings yet" : null,
