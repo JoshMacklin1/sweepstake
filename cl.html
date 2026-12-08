@@ -349,7 +349,7 @@
 </script>
 
 <script src="sim-seasons.js?v=2"></script>
-  <script src="cl-scoring.js?v=30"></script>
+  <script src="cl-scoring.js?v=31"></script>
 <!-- scoring.js defines PLAYERS, POT, PTS_INC, scorePlayers, deriveStages, etc.
      as classic-script globals (see scoring.js header comment for why it's a
      classic script and not type="module"). The Babel script below depends on
@@ -824,8 +824,8 @@ function clStageText(m) {
 }
 
 // Sweepstake points a club earned from one match, as components:
-// league phase = Win/Draw (by pot) + Clean sheet + Goal Fest (4+ scored) +
-// Losing bonus (lost by one); knockout = the
+// league phase = Win/Draw (by pot) + Clean sheet + Goal Fest (4+ scored);
+// knockout = the
 // round reached (from deriveMatchPts — only the deciding leg pays out).
 function clMatchBreakdown(m, side, matchPts) {
   if (!m || !(m.status === "FINISHED" || m.status === "IN_PLAY" || m.status === "PAUSED")) return null;
@@ -840,7 +840,6 @@ function clMatchBreakdown(m, side, matchPts) {
     if (gf === ga && GROUP_DRAW_PTS[pot]) items.push({ label: "Draw", pts: GROUP_DRAW_PTS[pot] });
     if (ga === 0 && typeof CLEAN_SHEET_PTS !== "undefined") items.push({ label: "Clean sheet", pts: CLEAN_SHEET_PTS[pot] });
     if (typeof GOAL_FEST_PTS !== "undefined" && gf >= GOAL_FEST_GOALS && GOAL_FEST_PTS[pot]) items.push({ label: `${GOAL_FEST_GOALS}+ goals`, pts: GOAL_FEST_PTS[pot] });
-    if (typeof LOSING_BONUS_PTS !== "undefined" && ga - gf === 1 && LOSING_BONUS_PTS[pot]) items.push({ label: "Lost by 1", pts: LOSING_BONUS_PTS[pot] });
   } else {
     const v = matchPts ? matchPts[side] : 0;
     const st = (m.stage || "").toUpperCase();
@@ -4981,7 +4980,7 @@ function InfoContent() {
     <>
             <div style={{ fontSize:11, color:C.text, fontWeight:600, letterSpacing:"0.1em", textTransform:"uppercase", marginBottom:8 }}>How the Champions League works</div>
             <div style={{ ...s.card, padding:"10px 12px", marginBottom:20, fontSize:12, color:C.muted, lineHeight:1.55 }}>
-              36 clubs, one league table, 8 games each. League-phase games also pay <b style={{ color:C.text }}>bonuses</b> on top of the win/draw points, Six Nations-style: a clean sheet, scoring {GOAL_FEST_GOALS}+ goals (win, draw or lose), and a losing bonus for a one-goal defeat, all scaled by pot like the win points. <b style={{ color:C.text }}>Top 8</b> go straight to the Last 16, <b style={{ color:C.text }}>9th–24th</b> play a two-legged knockout play-off, <b style={{ color:C.text }}>25th–36th</b> are out. Every knockout round before the final is two legs, decided on aggregate (then extra time and penalties). A place or an exit only counts once it's mathematically certain.
+              36 clubs, one league table, 8 games each. League-phase games also pay <b style={{ color:C.text }}>bonuses</b> on top of the win/draw points: a clean sheet, and scoring {GOAL_FEST_GOALS}+ goals (win, draw or lose — like rugby's try bonus), both scaled by pot like the win points. <b style={{ color:C.text }}>Top 8</b> go straight to the Last 16, <b style={{ color:C.text }}>9th–24th</b> play a two-legged knockout play-off, <b style={{ color:C.text }}>25th–36th</b> are out. Every knockout round before the final is two legs, decided on aggregate (then extra time and penalties). A place or an exit only counts once it's mathematically certain.
             </div>
             <div style={{ fontSize:11, color:C.text, fontWeight:600, letterSpacing:"0.1em", textTransform:"uppercase", marginBottom:8 }}>Points by Stage & Pot</div>
             <div style={{ ...s.card, overflowX:"auto", marginBottom:20 }}>
@@ -5010,10 +5009,6 @@ function InfoContent() {
                   <tr style={{ borderBottom:`1px solid ${C.border}` }}>
                     <td style={{ padding:"9px 12px", color:"#fbbf24", fontWeight:600, fontSize:11 }}>🎆 Goal Fest bonus (scored {GOAL_FEST_GOALS}+, any result)</td>
                     {GOAL_FEST_PTS.map((v,i) => <td key={i} style={{ padding:"9px 8px", textAlign:"center", fontWeight:700, color:C.text }}>+{v}</td>)}
-                  </tr>
-                  <tr style={{ borderBottom:`1px solid ${C.border}` }}>
-                    <td style={{ padding:"9px 12px", color:"#c4b5fd", fontWeight:600, fontSize:11 }}>🤏 Losing bonus (lost by 1)</td>
-                    {LOSING_BONUS_PTS.map((v,i) => <td key={i} style={{ padding:"9px 8px", textAlign:"center", fontWeight:700, color:C.text }}>+{v}</td>)}
                   </tr>
                   {Object.entries(PTS).map(([key, vals]) => (
                     <tr key={key} style={{ borderBottom:`1px solid ${C.border}` }}>
@@ -5727,7 +5722,7 @@ function NotificationsDrawer({ matches, ranked, matchPtsById, onClose, onSeenUpd
 // ─────────────────────────────────────────────────────────────────────────────
 const TOUR_STEPS = [
   { icon: "🎰", title: "The Draw", desc: "The 36 Champions League clubs sit in UEFA's 4 pots — Pot 1 (favourites) down to Pot 4 (underdogs). Everyone got a balanced mix across the pots, so no one gets only giants and no one gets only minnows." },
-  { icon: "⚽", title: "League Phase", desc: "8 games each in one big table. Your clubs earn points for wins and draws — and underdogs earn more. A Pot 4 win is worth 6 pts; a Pot 1 win just 1. Bonus points for clean sheets, scoring 4+ goals (even in defeat) and losing by just one." },
+  { icon: "⚽", title: "League Phase", desc: "8 games each in one big table. Your clubs earn points for wins and draws — and underdogs earn more. A Pot 4 win is worth 6 pts; a Pot 1 win just 1. Bonus points for clean sheets and scoring 4+ goals (even in defeat)." },
   { icon: "🥊", title: "Knockouts", desc: "Top 8 go straight to the Last 16; 9th–24th face a two-legged play-off. The further a club goes, the bigger the points — Pot 1 winning it all is 100 pts, Pot 4 doing it is 2,000." },
   { icon: "💸", title: "The Risk", desc: "If a Pot 1 club finishes 25th or lower and goes out in the league phase, you lose 50 pts. Pot 2 costs 15. Pot 3 and 4 carry no penalty — pure upside." },
   { icon: "💀", title: "The Grim Reaper", desc: "The Grim Reaper holds no clubs. It earns when big sides crash out in the league phase and from every 0-0. It can haunt the table — but can never actually win it." },

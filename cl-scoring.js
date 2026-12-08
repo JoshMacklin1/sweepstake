@@ -271,25 +271,22 @@ var GROUP_WIN_PTS  = [1,  2,  4,  6];
 var GROUP_DRAW_PTS = [0,  1,  2,  3];
 
 // Score bonuses (league phase, on top of W/D), pot-scaled like the win points
-// so favourites' frequent big games don't run away with them. Modelled on the
-// Six Nations bonus points (try bonus for 4+ tries whatever the result; losing
-// bonus for a narrow defeat):
+// so favourites' frequent big games don't run away with them. Goal Fest is
+// modelled on the Six Nations try bonus (4+ tries, whatever the result):
 //   • Clean sheet — conceded 0
 //   • Goal Fest   — SCORED 4+ goals, win, draw or lose (was "won by 3+")
-//   • Losing bonus — lost by exactly one goal
-// 2025-26 rates: clean sheet ~25%; 4+ goals 12%; lost by one 16% of club-games.
+// (A Six Nations-style losing bonus was tried and dropped.)
+// 2025-26 rates: clean sheet ~25%; 4+ goals 12% of club-games.
 var CLEAN_SHEET_PTS  = [1, 1, 2, 3];   // conceded 0
 var GOAL_FEST_PTS    = [1, 2, 4, 6];   // scored 4+
 var GOAL_FEST_GOALS  = 4;
-var LOSING_BONUS_PTS = [0, 1, 1, 2];   // lost by one goal
 // Old names kept so an older cl.html (cached) still renders its Rules table.
 var THRASHING_PTS = GOAL_FEST_PTS, THRASHING_MARGIN = GOAL_FEST_GOALS;
 function groupBonusPts(code, gf, ga) {
   if (gf == null || ga == null) return 0;
   const pot = potOf(code) - 1;
   return (ga === 0 ? CLEAN_SHEET_PTS[pot] : 0)
-       + (gf >= GOAL_FEST_GOALS ? GOAL_FEST_PTS[pot] : 0)
-       + (ga - gf === 1 ? LOSING_BONUS_PTS[pot] : 0);
+       + (gf >= GOAL_FEST_GOALS ? GOAL_FEST_PTS[pot] : 0);
 }
 // gf/ga optional: with them, a result's score bonuses are included.
 function groupGamePts(code, result, gf, ga) {
