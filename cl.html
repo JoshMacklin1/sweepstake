@@ -4109,7 +4109,7 @@ function fairAccoladeOrder(items) {
 // ── Accolades carousel (Home) — full-width cards that advance on their own
 //    every AUTO_MS (looping) and can be swiped (native scroll-snap). Any touch
 //    or scroll by the user pauses auto-advance for PAUSE_MS. ─────────────────
-function AccoladeCarousel({ items, onOpen }) {
+function AccoladeCarousel({ items, onOpen, renderItem = null, edge = null, label = "Accolade" }) {
   const AUTO_MS = 4000, PAUSE_MS = 8000;
   const ref = React.useRef(null);
   const [idx, setIdx] = useState(0);
@@ -4144,6 +4144,13 @@ function AccoladeCarousel({ items, onOpen }) {
         style={{ display:"flex", overflowX:"auto", scrollSnapType:"x mandatory", WebkitOverflowScrolling:"touch", scrollbarWidth:"none", msOverflowStyle:"none", borderRadius:14 }}>
         {items.map((b, i) => {
           const bad = b.tone === "bad";
+          if (renderItem) return (
+            <div key={b.id || i} style={{
+              flex:"0 0 100%", boxSizing:"border-box", scrollSnapAlign:"start", scrollSnapStop:"always",
+              background: C.card, border:`1px solid ${C.border}`, borderLeft:`3px solid ${edge || C.accent}`,
+              borderRadius:14, overflow:"hidden", display:"flex", flexDirection:"column", justifyContent:"center", minHeight:68,
+            }}>{renderItem(b, i)}</div>
+          );
           return (
             <div key={i} onClick={() => onOpen(b.name)} style={{
               flex:"0 0 100%", boxSizing:"border-box", scrollSnapAlign:"start", scrollSnapStop:"always", cursor:"pointer",
@@ -4165,7 +4172,7 @@ function AccoladeCarousel({ items, onOpen }) {
       {n > 1 && (dots ? (
         <div style={{ display:"flex", justifyContent:"center", gap:6, marginTop:8 }}>
           {items.map((_, i) => (
-            <button key={i} aria-label={`Accolade ${i + 1}`} onClick={() => { pause(); goTo(i); }}
+            <button key={i} aria-label={`${label} ${i + 1}`} onClick={() => { pause(); goTo(i); }}
               style={{ width: i === idx ? 18 : 7, height:7, borderRadius:4, border:"none", padding:0, cursor:"pointer", transition:"width 0.2s ease", background: i === idx ? C.accent : C.border }} />
           ))}
         </div>
@@ -4335,22 +4342,20 @@ function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, mat
 
   return (
     <div>
-      {/* Slim countdown to the next game — only when it kicks off within 24h */}
-      {upNext[0] && new Date(upNext[0].utcDate).getTime() - Date.now() <= 24 * 3600e3 && (() => {
-        const n = upNext[0], h = n.homeTeam?.tla, a = n.awayTeam?.tla;
-        return (
-          <div className="player-card" onClick={() => openMatchModal && openMatchModal(n.id)}
-            style={{ ...s.card, padding: "10px 14px", display: "flex", alignItems: "center", gap: 8, cursor: "pointer", marginBottom: 16 }}>
-            <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: C.dim, flexShrink: 0 }}>Next</span>
-            <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-              <Flag code={h} size={16} />
-              <span style={{ fontSize: 12, fontWeight: 700, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{n.homeTeam?.name} v {n.awayTeam?.name}</span>
-              <Flag code={a} size={16} />
-            </div>
-            <span style={{ fontSize: 13, flexShrink: 0 }}><KickoffCountdown iso={n.utcDate} /></span>
+      {/* Live now — a carousel of the games in play (same feel as Accolades:
+          auto-advances, swipeable). Only while something is live; otherwise
+          nothing here (no "next game" banner). */}
+      {liveNow.length > 0 && (
+        <>
+          <div style={{ display:"flex", alignItems:"center", gap:6, margin:"2px 2px 8px" }}>
+            <span style={{ width:7, height:7, borderRadius:"50%", background:C.red, display:"inline-block", animation:"pulse-red 1.6s ease-in-out infinite" }} />
+            <span style={{ fontSize:11, color:C.dim, fontWeight:700, letterSpacing:"0.1em", textTransform:"uppercase" }}>Live now</span>
+            {liveNow.length > 1 && <span style={{ fontSize:11, color:C.muted, fontWeight:700 }}>· {liveNow.length} games</span>}
           </div>
-        );
-      })()}
+          <AccoladeCarousel items={liveNow} edge={C.red} label="Live game"
+            renderItem={(m) => <HomeMatchRow m={m} ranked={ranked} pts={matchPtsById[m.id]} onMatchClick={openMatchModal} isLast banners />} />
+        </>
+      )}
       {/* Top Players ⇄ Top Teams — swipe (or tap the titles) between the two */}
       <SwipePanes panes={[
         { icon: "🏆", title: "Top Players", linkLabel: "View all players", empty: topThree.length === 0 ? "No standings yet" : null,
