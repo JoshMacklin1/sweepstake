@@ -133,11 +133,15 @@ league-app CL share links included).
   accolades; each group ordered by `fairAccoladeOrder` — players shuffled per
   page visit (stable while on the page), then dealt round-robin so everyone's
   1st accolade comes before anyone's 2nd and the leaders don't hog the opening
-  slides; same helper in the WC and Top 5 carousels) → **Recent Results ⇄ Up Next** (same `SwipePanes`;
-  Results starts with any live games, then the last 24h; Up Next rows show a
-  ticking `KickoffCountdown` instead of the date; the Recent Results pane is
-  dropped entirely when it would be empty — `SwipePanes` with one pane hides
-  its swipe hint and dots) (no Currently Leading /
+  slides; same helper in the WC and Top 5 carousels) → **Matchday** block (replaced Recent Results ⇄ Up Next): one round at a
+  time — league phase = each matchday (`m.matchday`), knockouts = each round
+  with both legs together; opens on the round with a live game, else the latest
+  round that has kicked off, else the first; ‹ › steps rounds (header shows the
+  round, a LIVE tag and its date span). `SwipePanes`: **Table** (every real
+  player ranked by points from that round's games = sum of their clubs'
+  `matchPtsById`, ties share a rank, crests of their clubs that played, top 8 +
+  "Show all") ⇄ **Scores** (that round's games, `HomeMatchRow`, live/results/
+  upcoming countdown). `SwipePanes` with one pane hides its swipe hint and dots (no Currently Leading /
   Leading Team / Top Teams / Table & Knockouts — those live under League); 1st legs never trigger exit
   banners; CL rules/tour copy; **push alerts hidden** (the alert Worker and
   `sw.js` are World Cup only) and no service-worker registration.
