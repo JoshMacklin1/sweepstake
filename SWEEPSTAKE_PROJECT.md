@@ -136,7 +136,7 @@ league-app CL share links included).
   time — league phase = each matchday (`m.matchday`), knockouts = each round
   with both legs together; opens on the round with a live game, else the latest
   round that has kicked off, else the first; ‹ › steps rounds (header shows the
-  round, a LIVE tag and its date span). `SwipePanes` (Table first; **while the round is live, Scores first** and you swipe for the Table): **Table** (every real
+  round, a LIVE tag and its date span). `SwipePanes` (**Scores first**, swipe for the Table — every round): **Table** (every real
   player ranked by points from that round's games = sum of their clubs'
   `matchPtsById`, ties share a rank, crests of their clubs that played, top 8 +
   "Show all") ⇄ **Scores** (that round's games, `HomeMatchRow`, live/results/

@@ -4531,7 +4531,7 @@ function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, mat
               </div>
               {arrow(1)}
             </div>
-            {/* Live round: Scores first (swipe for the Table); otherwise Table first */}
+            {/* Scores first, swipe right-to-left for the matchday Table */}
             {(() => {
               const tablePane =
                 { icon: "🏆", title: "Table", linkLabel: mdTable.length > 8 ? (mdAll ? "Show top 8" : `Show all ${mdTable.length}`) : null,
@@ -4551,7 +4551,7 @@ function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, mat
                 body: mdRound.games.map((m, i) => (
                   <HomeMatchRow key={m.id} m={m} ranked={ranked} pts={matchPtsById[m.id]} onMatchClick={openMatchModal} isLast={i === mdRound.games.length - 1} banners />
                 )) };
-              return <SwipePanes key={mdRound.key + (live ? ":live" : "")} panes={live ? [scoresPane, tablePane] : [tablePane, scoresPane]} />;
+              return <SwipePanes key={mdRound.key} panes={[scoresPane, tablePane]} />;
             })()}
           </>
         );
