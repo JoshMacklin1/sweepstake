@@ -180,9 +180,9 @@ so every replay / table / match-points path includes them; pot-scaled like the w
 |---|---|---|---|---|---|
 | 🧱 Clean sheet (`CLEAN_SHEET_PTS`) | 1 | 1 | 2 | 3 | ~25% of team-games, every pot |
 | 🎆 Goal Fest — scored 4+, any result (`GOAL_FEST_PTS`, `GOAL_FEST_GOALS`) | 1 | 2 | 4 | 6 | 12% of team-games |
-| 🤏 Losing bonus — lost by exactly 1 (`LOSING_BONUS_PTS`) | 0 | 1 | 1 | 2 | 16% of team-games |
 
-Six Nations-style (try bonus for 4+ tries whatever the result; losing bonus for a narrow defeat).
+Goal Fest = the Six Nations try bonus idea (4+ whatever the result). A losing bonus (lost by 1,
+0/1/1/2) was added and dropped the same evening — not in the rules.
 Goal Fest replaced the old 💥 Thrashing bonus (won by 3+) from MD7 of 2026-27, applied
 retroactively to every game (user's call). `THRASHING_PTS`/`THRASHING_MARGIN` remain as aliases
 for a cached older cl.html. Because a LOSS can now score, the history paths (sparkline, race,
