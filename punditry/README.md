@@ -69,6 +69,16 @@ past chats, so **this folder is the memory**. Read all of it before writing a ne
   latest night usually moves them. Round-level ones (🌟 Matchday MVP, ⚡ On Fire) aren't final until the round ends:
   say "pending". Don't claim one you can't derive from the results or see in the app.
 
+## Learning from Josh's edits
+
+Josh edits before posting. The sent version goes in the archive verbatim; compare it with the draft and adapt.
+From MD6:
+- **Names in the post are friendly first names**, not app display names: Wesley/Wes, William/Will A, Dr Ahmet,
+  Alexander (= Alex B), Peter (= Peter H), Luke, Nick, Ollie. Full name or title on first mention, short after.
+  (Keep using display names in notes and logs: they're unambiguous.)
+- Softens claims he can't vouch for into a wink: "the commission which we presume is still chaired by Ben?".
+- Adds a twist to badge mentions: "Bottler and Motion Sickness badges to make him feel better".
+
 ## Across the season
 
 It's the whole year's experience, not every idea every week. Vary the angle between digests:
