@@ -13,7 +13,7 @@ Positions are only given where a digest or post recorded them; the full final WC
 | 🥈 / 🥉 | Nick S 125 · Henry 121 (both frozen after QF exits) |
 | 🌍 World champions | **Gary's Spain**, 1–0 v Michelle's Argentina, 19 Jul |
 | 🥉 on the pitch | Dharma's England (beat France in the 3rd-place game, 18 Jul) |
-| 💀 Bug of the tournament | Digest had **Josh (Grim Reaper) top on 801pts** (25 Jun – 3 Jul) |
+| 💀 Bug of the tournament | Digest had Josh (Grim Reaper) top on 801pts (25 Jun – 3 Jul). **Josh says nobody remembers it: don't use.** |
 
 ## Shared CL clubs (built-in rivalries, good for "sweepstake inception" bits)
 
@@ -21,7 +21,7 @@ Positions are only given where a digest or post recorded them; the full final WC
 |---|---|
 | Porto | Craig, Katrina (B) |
 | Inter | Luke DF, Ben (B) |
-| Como | Ramon, Henry (B) |
+| Como | Ramon, Henry (B). **Dominating the overall table (Dec).** Running joke: "the Como timeshare" |
 | Lens | Alex DL, Michelle (B) |
 | Dortmund | Will B, Sam (B) |
 | Lille | Will B, Ollie P (B) |
