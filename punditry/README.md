@@ -53,6 +53,9 @@ past chats, so **this folder is the memory**. Read all of it before writing a ne
   everything about them (result, maths, accolades, callback) into that one spot; no second appearance later.
   An opponent can be named in someone else's line, but don't then give them their own line too.
 - **No direct quotes from the Teams chat.** Paraphrase the banter ("tried to trade Slavia for PSG").
+- **Every block gets its own section title** on its own line (e.g. `🦄 THE TRADE THAT WASN'T`, `🍼 BOTTLE JOB`,
+  `⚡ QUICK ONES`, `👀 THE CHASE`), so nothing reads as sitting under the headline.
+- **WC callbacks name the owners of both teams**: "Ahmet's Croatia 1–0 Stephen's Panama", not "Croatia 1–0 Panama".
 - No separate matchday table block: it repeats names. Put "top of the Matchday table" in the person's line.
 - **Explain the maths when it's the story** ("6 for a Pot 4 win + 6 Goal Fest = +12"). People enjoy
   seeing why. Reference the **Matchday table**, not just the overall table.
