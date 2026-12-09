@@ -416,6 +416,7 @@ resolve on Join**; new leagues go through the hosted flow below.
 | `worker-email.js` | Cloudflare Worker for the daily digest email — `import`s `scoring.js` so the email scores identically to the app *(not in this repo snapshot; lives in the Worker)* |
 | `manifest.json` | PWA manifest (name, theme `#0d1f12`, icons) |
 | `icon-192/512(.maskable).png` | PWA icons |
+| `punditry/` | Round-by-round Teams-chat write-ups: house style + workflow (`README.md`), per-player callbacks (`players.md`), archives (`wc2026.md`, `cl2026.md`). Not loaded by the app — it's Claude's memory between chats |
 | `CLAUDE.md` | Claude Code working instructions (stack constraints, git workflow, preview gotchas) |
 | `README.md` | One-paragraph repo intro |
 | `SWEEPSTAKE_PROJECT.md` | This document |
