@@ -45,7 +45,12 @@ past chats, so **this folder is the memory**. Read all of it before writing a ne
 - Self-deprecating about the writer's own mistakes ("unlike whoever wrote that last digest 🙋").
 - Numbers carry the story: pts gained, places moved, ties at the top.
 - Gentle ribbing, never nasty. Everyone gets their moment, good or bad.
-- Length: 150–350 words for a regular post; up to ~450 on a big night. Specials can be shorter.
+- **Short.** ~200–250 words. One headline story, a few people, then one-liners. Leave stuff out.
+- **About the people, each mentioned once.** Organise by person, not by fixture. If someone is the headline, fold
+  everything about them (result, maths, accolades, callback) into that one spot; no second appearance later.
+  An opponent can be named in someone else's line, but don't then give them their own line too.
+- **No direct quotes from the Teams chat.** Paraphrase the banter ("tried to trade Slavia for PSG").
+- No separate matchday table block: it repeats names. Put "top of the Matchday table" in the person's line.
 - **Explain the maths when it's the story** ("6 for a Pot 4 win + 6 Goal Fest = +12"). People enjoy
   seeing why. Reference the **Matchday table**, not just the overall table.
 - **Accolades:** name the *new* ones the night's results trigger, where it's funny: a "trophy cabinet" for the hero,
