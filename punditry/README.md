@@ -48,6 +48,10 @@ past chats, so **this folder is the memory**. Read all of it before writing a ne
 - Gentle ribbing, never nasty. Everyone gets their moment, good or bad.
 - **Humour first, a sprinkling of nostalgia.** Facts and scoring maths only when the joke needs them;
   it shouldn't read like a stats sheet.
+- **Commentary, not a results readout.** Every line needs an angle: a pun, a mock-serious ruling, a dig.
+  A bare "X beat Y 2–1" is a wasted line; cut it or give it a joke.
+- **Speculative revenge:** frame WC head-to-heads as gossip: "Could it be revenge for Henry's Norway knocking out
+  Ben's Brazil in the summer? We can only speculate." (Use sparingly, once or twice a post at most.)
 - **Short.** ~150–250 words. One headline story, a few people, then one-liners. Leave stuff out.
 - **About the people, each mentioned once.** Organise by person, not by fixture. If someone is the headline, fold
   everything about them (result, maths, accolades, callback) into that one spot; no second appearance later.
