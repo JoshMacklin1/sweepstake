@@ -66,6 +66,9 @@ don't loop on it if it's not cooperating.
 - **Commit after each approved change**, not batched. I create the commit
   myself once you've reviewed the diff and given the go-ahead — never
   commit without that explicit approval first.
+- **Exception — `punditry/`:** files there don't affect the app (they're the
+  round-by-round Teams-chat write-ups and Claude's memory between chats).
+  Commit and push them without asking. See `punditry/README.md`.
 - GitHub Pages serves from `main`, so anything merged there deploys
   automatically. No more manual "upload files via GitHub UI" — that was
   the old workflow before this repo was cloned locally.
