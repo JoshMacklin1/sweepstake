@@ -19,8 +19,9 @@ past chats, so **this folder is the memory**. Read all of it before writing a ne
 2. **Lead with the labelled results.** The app flags them on the Matchday scores: 🦄 FAIRYTALE, ⚠️ UPSET ALERT.
    Those are the headline; biggest +pts haul next. Everything else is a one-liner.
 3. Read `players.md` and `wc2026-results.md` for anyone who features, and look for a callback.
-   **Nostalgia + humour:** "162 days ago, Will A's Germany conceded five to Paraguay…". Compute the day count
-   from the dated results (python `date` subtraction), never estimate. Use them, don't overdo them: 2–4 per post.
+   **WC callbacks only when standout or funny**, usually 0–2 per post. Best kind: the **same two people met at the
+   World Cup** (revenge, or "done it to you twice"). Check every pairing in the night's fixtures against
+   `wc2026-results.md` (grep both names). If you use a day count, compute it from the dated results, never estimate.
    Chat banter Josh passes on (screenshots) is gold; tie it to the night's results.
 4. Write the post (style below). Josh reviews and edits before sending.
 5. Once it's sent, append the final version to `cl2026.md` and add any new
@@ -45,7 +46,9 @@ past chats, so **this folder is the memory**. Read all of it before writing a ne
 - Self-deprecating about the writer's own mistakes ("unlike whoever wrote that last digest 🙋").
 - Numbers carry the story: pts gained, places moved, ties at the top.
 - Gentle ribbing, never nasty. Everyone gets their moment, good or bad.
-- **Short.** ~200–250 words. One headline story, a few people, then one-liners. Leave stuff out.
+- **Humour first, a sprinkling of nostalgia.** Facts and scoring maths only when the joke needs them;
+  it shouldn't read like a stats sheet.
+- **Short.** ~150–250 words. One headline story, a few people, then one-liners. Leave stuff out.
 - **About the people, each mentioned once.** Organise by person, not by fixture. If someone is the headline, fold
   everything about them (result, maths, accolades, callback) into that one spot; no second appearance later.
   An opponent can be named in someone else's line, but don't then give them their own line too.
@@ -58,6 +61,12 @@ past chats, so **this folder is the memory**. Read all of it before writing a ne
   `computeBadges` in `cl-scoring.js`; many are "most recent" (Bottler, Spoilsport, Giant Killer ties), so the
   latest night usually moves them. Round-level ones (🌟 Matchday MVP, ⚡ On Fire) aren't final until the round ends:
   say "pending". Don't claim one you can't derive from the results or see in the app.
+
+## Across the season
+
+It's the whole year's experience, not every idea every week. Vary the angle between digests:
+some weeks lean on callbacks, some on accolades, some on the table race or the chat banter.
+Before writing, skim the last two posts in `cl2026.md` so the same joke or angle isn't reused too soon.
 
 ## CL scoring cheat sheet (from `cl-scoring.js`; re-check there if rules change)
 
