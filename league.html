@@ -23,6 +23,23 @@
   <meta name="twitter:title" content="Sweepstaker Top 5"/>
   <meta name="twitter:description" content="Join the football sweepstake — draft teams and go head-to-head with your mates."/>
   <meta name="twitter:image" content="https://joshmacklin1.github.io/sweepstake/league-og.png"/>
+  <script>
+  // Owner mode — only the app's owner sees Simulate / Developer options in
+  // More. Open any edition once with ?owner=1 to switch it on for this
+  // device (?owner=0 switches it off); the flag is stored unprefixed
+  // (read before the CL edition's "cl_" key shim) so it covers every edition.
+  (function () {
+    try {
+      var m = location.search.match(/[?&]owner=([01])\b/);
+      if (m) {
+        if (m[1] === "1") localStorage.setItem("sweep_owner", "1"); else localStorage.removeItem("sweep_owner");
+        var u = new URL(location.href); u.searchParams.delete("owner");
+        history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+      }
+      window.SWEEP_OWNER = localStorage.getItem("sweep_owner") === "1";
+    } catch (e) { window.SWEEP_OWNER = false; }
+  })();
+  </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
@@ -2956,36 +2973,41 @@
     }
 
     function MoreMenu({ replayOn, onToggleReplay, onViewRules, onSwitchGroup, onWorldCup, onClose }) {
-      const row = { display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "14px 16px", background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, color: C.text, fontSize: 14, fontWeight: 600, cursor: "pointer", textAlign: "left" };
+      // Same items, order and look as the CL and World Cup editions' More menu.
+      // Simulate is owner-only (window.SWEEP_OWNER, ?owner=1); "Stop simulating"
+      // always shows while one runs so nobody can get stuck in it.
+      const go = (fn) => () => { onClose(); fn(); };
+      const items = [
+        { label: "❓ Rules & Info", onClick: go(onViewRules) },
+        { label: "🔄 Switch group", onClick: go(onSwitchGroup) },
+        { label: "🧭 Other editions", onClick: go(() => { window.location.href = "editions.html"; }) },
+      ];
+      const stop = LG_SIM ? [{ label: `⏹ Stop simulating ${SIM_SEASONS[LG_SIM].label}`, onClick: go(() => simStart(null)) }] : [];
+      const owner = LG_SIM ? stop : Object.keys(SIM_SEASONS).sort().reverse().map(se => ({ label: `🎬 Simulate ${SIM_SEASONS[se].label}`, onClick: go(() => simStart(se)) }));
+      const all = [...items, ...(window.SWEEP_OWNER ? [{ section: "Owner" }, ...owner] : stop)];
+      const rowBase = { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "14px 12px", background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left" };
       return (
         <div className="detail-backdrop" onClick={onClose} style={{ zIndex: 40 }}>
-          <div onClick={e => e.stopPropagation()} style={{
-            width: "100%", maxWidth: 480, background: C.bg, border: `1px solid ${C.border}`,
+          <div className="detail-sheet" onClick={e => e.stopPropagation()} style={{
+            width: "100%", maxWidth: 480, background: C.bg, border: `1px solid ${C.border}`, display: "flex", flexDirection: "column",
             borderRadius: "20px 20px 0 0", overflow: "hidden", boxShadow: "0 24px 64px rgba(0,0,0,0.55)",
             paddingBottom: "env(safe-area-inset-bottom)",
           }}>
             <div className="sheet-handle"><span></span></div>
-            <button style={row} onClick={() => { onClose(); onViewRules(); }}>
-              <span style={{ fontSize: 18 }}>📖</span> Rules &amp; Info
-            </button>
-            {LG_SIM ? (
-              <button style={row} onClick={() => { onClose(); simStart(null); }}>
-                <span style={{ fontSize: 18 }}>⏹</span> Stop simulating {SIM_SEASONS[LG_SIM].label}
-              </button>
-            ) : Object.keys(SIM_SEASONS).sort().reverse().map(se => (
-              <button key={se} style={row} onClick={() => { onClose(); simStart(se); }}>
-                <span style={{ fontSize: 18 }}>🎬</span> Simulate {SIM_SEASONS[se].label} <span style={{ fontSize: 11, fontWeight: 500, color: C.muted }}>(fresh draw)</span>
-              </button>
-            ))}
-            <button style={row} onClick={() => { onClose(); window.location.href = "editions.html"; }}>
-              <span style={{ fontSize: 18 }}>🧭</span> Other editions
-            </button>
-            <button style={row} onClick={() => { onClose(); onSwitchGroup(); }}>
-              <span style={{ fontSize: 18 }}>🔀</span> Switch league
-            </button>
-            <button style={{ ...row, borderBottom: "none" }} onClick={() => { onClose(); onWorldCup(); }}>
-              <span style={{ fontSize: 18 }}>🏆</span> World Cup Sweepstake
-            </button>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", borderBottom: `1px solid ${C.border}` }}>
+              <div style={{ fontSize: 15, fontWeight: 800, color: C.text }}>More</div>
+              <button onClick={onClose} aria-label="Close" style={{ background: "transparent", border: "none", color: C.muted, fontSize: 22, cursor: "pointer", lineHeight: 1 }}>✕</button>
+            </div>
+            <div style={{ padding: "4px 4px 28px" }}>
+              {all.map(item => item.section ? (
+                <div key={"s" + item.section} style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: C.muted, padding: "16px 12px 4px" }}>{item.section}</div>
+              ) : (
+                <button key={item.label} onClick={item.onClick} style={rowBase}>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{item.label}</span>
+                  <span style={{ color: C.muted, fontSize: 14 }}>›</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       );
