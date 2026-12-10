@@ -81,6 +81,8 @@ From MD6:
 - Softens claims he can't vouch for into a wink: "the commission which we presume is still chaired by Ben?".
 - Adds a twist to badge mentions: "Bottler and Motion Sickness badges to make him feel better".
 
+- Callbacks to the *previous* digest within the same matchday land well ("Craig, pillaged by Vikings on Monday, is feeling much better").
+
 ## Across the season
 
 It's the whole year's experience, not every idea every week. Vary the angle between digests:
