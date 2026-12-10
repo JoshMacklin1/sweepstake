@@ -1541,7 +1541,6 @@
     // ── LeagueHeadToHeadCard — WC-style head-to-head modal opened from any
     //    team-vs-team card. Teams | Players toggle + recent form. ────────────
     function LeagueHeadToHeadCard({ bodyRef, m, ranked, matches, matchPtsById, onTeamClick, onPlayerClick, onClose, familyRows = [], onFamilyClick }) {
-      const [view, setView] = useState("teams");
       const fin = m.status === "FINISHED" || m.status === "AWARDED";
       const live = m.status === "IN_PLAY" || m.status === "PAUSED";
       const ft = m.score && m.score.fullTime;
@@ -1583,9 +1582,56 @@
           </div>
         );
       };
-      const navBtn = (id, label) => (
-        <button onClick={() => setView(id)} style={{ flex: 1, padding: "9px 8px", background: view === id ? C.accent : C.surface, color: view === id ? C.bg : C.dim, border: "none", borderRadius: 12, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>{label}</button>
+      // Season record from league games (W/D/L)
+      const record = (id) => {
+        const r = { W: 0, D: 0, L: 0 };
+        matches.filter(x => (x.homeTeam.id === id || x.awayTeam.id === id) && x.stage === "REGULAR_SEASON" && typeof lgIsSettled === "function" && lgIsSettled(x))
+          .forEach(x => { const res = typeof lgResultFor === "function" ? lgResultFor(x, id) : null; if (res && r[res] != null) r[res]++; });
+        return `${r.W}W ${r.D}D ${r.L}L`;
+      };
+      const StatRow = ({ label, hVal, aVal, hColor = C.text, aColor = C.text }) => (
+        <div style={{ display: "flex", alignItems: "center", padding: "8px 2px", borderBottom: `1px solid ${C.border}` }}>
+          <div style={{ flex: 1, textAlign: "center", fontSize: 13, fontWeight: 700, color: hColor }}>{hVal}</div>
+          <div style={{ width: 84, textAlign: "center", fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: C.muted, flexShrink: 0 }}>{label}</div>
+          <div style={{ flex: 1, textAlign: "center", fontSize: 13, fontWeight: 700, color: aColor }}>{aVal}</div>
+        </div>
       );
+      const side = (t, owner) => {
+        const kn = known(t.id);
+        return (
+          <div className={kn && onTeamClick ? "player-card" : undefined} onClick={kn && onTeamClick ? () => onTeamClick(t.id) : undefined}
+            style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 5, textAlign: "center", minWidth: 0, cursor: kn && onTeamClick ? "pointer" : "default", borderRadius: 10, padding: "4px 2px" }}>
+            <Crest teamId={t.id} size={34} />
+            <div style={{ fontSize: 13, fontWeight: 800, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", width: "100%" }}>{clubName(t)}{clubTag(t.id, m)}</div>
+            {owner ? <div style={{ fontSize: 11, fontWeight: 600, color: C.accent }}>{owner.name}</div> : <div style={{ fontSize: 11, color: C.muted }}>Unowned</div>}
+          </div>
+        );
+      };
+      const hE = teamEntryOf(m.homeTeam.id), aE = teamEntryOf(m.awayTeam.id);
+      const hR = teamRankOf(m.homeTeam.id), aR = teamRankOf(m.awayTeam.id);
+      const ptsCol = (e) => (e ? (e.total < 0 ? C.red : C.text) : C.muted);
+
+      // This season's meetings between the two clubs (any competition): next
+      // one with a countdown, then results newest first — Scores-card style.
+      const [now, setNow] = useState(Date.now());
+      useEffect(() => { const tm = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(tm); }, []);
+      const hid = m.homeTeam.id, aid = m.awayTeam.id;
+      const pair = (x) => (x.homeTeam.id === hid && x.awayTeam.id === aid) || (x.homeTeam.id === aid && x.awayTeam.id === hid);
+      const settled = (x) => typeof lgIsSettled === "function" ? lgIsSettled(x) : x.status === "FINISHED";
+      const next = matches.filter(x => pair(x) && (x.status === "SCHEDULED" || x.status === "TIMED") && new Date(x.utcDate).getTime() > now)
+        .sort((x, y) => x.utcDate.localeCompare(y.utcDate))[0];
+      const played = matches.filter(x => pair(x) && settled(x)).sort((x, y) => y.utcDate.localeCompare(x.utcDate));
+      const tally = { [hid]: 0, [aid]: 0, d: 0 };
+      played.filter(x => x.status === "FINISHED").forEach(x => {
+        const ft = x.score && x.score.fullTime; if (!ft) return;
+        if (ft.home === ft.away) tally.d++; else tally[ft.home > ft.away ? x.homeTeam.id : x.awayTeam.id]++;
+      });
+      const lbl = (text, right) => (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 10, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: C.muted, margin: "2px 2px 6px" }}>
+          <span>{text}</span>{right}
+        </div>
+      );
+
       return (<>
         <div className="sheet-handle"><span></span></div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", padding: "14px 16px 12px", flexShrink: 0 }}>
@@ -1593,69 +1639,31 @@
           <button onClick={onClose} aria-label="Close" style={{ background: "transparent", border: "none", color: C.muted, fontSize: 22, cursor: "pointer", lineHeight: 1 }}>✕</button>
         </div>
         <div ref={bodyRef} style={{ flex: 1, overflowY: "auto", padding: "0 14px 24px" }}>
-          <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>{navBtn("teams", "Teams")}{navBtn("players", "Players")}{h2hFams && navBtn("families", "Families")}</div>
-          {view === "families" && h2hFams ? (
-            <div style={{ display: "flex", gap: 10 }}>
-              {[hOwner, aOwner].map((owner, i) => {
-                const fam = owner ? lgFamilyOf(owner.name) : null;
-                const row = fam ? familyRows.find(r => r.name === fam.name) : null;
-                const rk = row ? familyRows.indexOf(row) + 1 : null;
-                return (
-                  <button key={i} onClick={row && onFamilyClick ? () => onFamilyClick(row.name) : undefined}
-                    style={{ flex: 1, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "14px 8px", cursor: row && onFamilyClick ? "pointer" : "default", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                    {row
-                      ? <>
-                          <span style={{ fontSize: 26, lineHeight: 1 }}>👨‍👩‍👧‍👦</span>
-                          <div style={{ fontSize: 13, fontWeight: 800, color: C.text }}>{row.name}</div>
-                          <div style={{ fontSize: 11, color: C.muted }}>{ord(rk)} · {row.avg} avg pts</div>
-                        </>
-                      : <div style={{ fontSize: 12, color: C.muted, padding: "12px 0" }}>{owner ? "No family" : "Unowned"}</div>}
-                  </button>
-                );
-              })}
+          {/* Club stats card — crests open the team card; scores live in Results & fixtures below */}
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "16px 12px", marginBottom: 16 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              {side(m.homeTeam, hOwner)}
+              <div style={{ flexShrink: 0, textAlign: "center", minWidth: 32, fontSize: 13, fontWeight: 700, color: C.muted }}>vs</div>
+              {side(m.awayTeam, aOwner)}
             </div>
-          ) : view === "teams" ? (
-            <div style={{ display: "flex", gap: 10 }}>
-              {[m.homeTeam, m.awayTeam].map((t, i) => {
-                const kn = known(t.id);
-                const entry = teamEntryOf(t.id);
-                const rank = teamRankOf(t.id);
-                return (
-                  <button key={i} onClick={kn && onTeamClick ? () => onTeamClick(t.id) : undefined}
-                    style={{ flex: 1, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "14px 8px", cursor: kn && onTeamClick ? "pointer" : "default", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, position: "relative" }}>
-                    <Crest teamId={t.id} size={36} />
-                    <div style={{ fontSize: 13, fontWeight: 800, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", width: "100%", textAlign: "center" }}>{clubName(t)}</div>
-                    <div style={{ fontSize: 11, color: C.muted }}>{rank ? ord(rank) + " · " : ""}{entry ? entry.total : 0} pts</div>
-                    {kn && onTeamClick && <span style={{ position: "absolute", top: 10, right: 10, fontSize: 14, color: C.muted, lineHeight: 1 }}>›</span>}
-                  </button>
-                );
-              })}
+            <div style={{ marginTop: 12, borderTop: `1px solid ${C.border}` }}>
+              <StatRow label="Sweep rank" hVal={hR ? ord(hR) : "—"} aVal={aR ? ord(aR) : "—"} />
+              <StatRow label="Total Pts" hVal={hE ? `${hE.total > 0 ? "+" : ""}${hE.total}` : "—"} aVal={aE ? `${aE.total > 0 ? "+" : ""}${aE.total}` : "—"} hColor={ptsCol(hE)} aColor={ptsCol(aE)} />
+              <StatRow label="Record" hVal={record(hid)} aVal={record(aid)} />
+              <StatRow label="Form" hVal={formPills(m.homeTeam)} aVal={formPills(m.awayTeam)} />
             </div>
-          ) : (
-            <div style={{ display: "flex", gap: 10 }}>
-              {[{ owner: hOwner }, { owner: aOwner }].map(({ owner }, i) => (
-                <button key={i} onClick={owner && onPlayerClick ? () => onPlayerClick(owner.name) : undefined}
-                  style={{ flex: 1, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "14px 8px", cursor: owner && onPlayerClick ? "pointer" : "default", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                  {owner
-                    ? <>
-                        <span style={{ width: 36, height: 36, borderRadius: "50%", background: typeof playerColor === "function" ? playerColor(owner.name) : C.border, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 900, color: "#0d1f12" }}>{owner.name[0]}</span>
-                        <div style={{ fontSize: 13, fontWeight: 800, color: C.text }}>{owner.name}</div>
-                        <div style={{ fontSize: 11, color: C.muted }}>{rankOf(owner.name) ? ord(rankOf(owner.name)) + " · " : ""}{totalOf(owner.name)} pts</div>
-                      </>
-                    : <div style={{ fontSize: 12, color: C.muted, padding: "12px 0" }}>Unowned</div>}
-                </button>
-              ))}
-            </div>
-          )}
-          <div style={{ fontSize: 11, color: C.text, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", margin: "20px 0 10px" }}>Recent form</div>
-          <div style={{ display: "flex", gap: 10 }}>
-            {[m.homeTeam, m.awayTeam].map((t, i) => (
-              <div key={i} style={{ flex: 1, background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "10px 8px", textAlign: "center" }}>
-                <div style={{ fontSize: 11, color: C.muted, marginBottom: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{clubName(t)}</div>
-                {formPills(t)}
-              </div>
-            ))}
           </div>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
+            <div style={{ fontSize: 11, color: C.text, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>Results &amp; fixtures</div>
+            {played.length > 0 && <div style={{ fontSize: 11, color: C.muted }}>{clubName(m.homeTeam)} {tally[hid]} · {tally.d} D · {tally[aid]} {clubName(m.awayTeam)}</div>}
+          </div>
+          {!next && !played.length && <div style={{ ...s.card, padding: "12px 14px", fontSize: 12, color: C.muted }}>No meetings this season.</div>}
+          {next && (<>
+            {lbl(next.id === m.id ? "Kick-off in" : "Next meeting", <span style={{ color: C.accent, fontVariantNumeric: "tabular-nums", letterSpacing: 0 }}>{fmtCountdown(new Date(next.utcDate).getTime() - now)}</span>)}
+            <LeagueMatchCard m={next} matchPtsById={matchPtsById} />
+          </>)}
+          {played.length > 0 && lbl(played.length === 1 ? "Result" : "Results")}
+          {played.map(x => <LeagueMatchCard key={x.id} m={x} matchPtsById={matchPtsById} />)}
         </div>
       </>);
     }
