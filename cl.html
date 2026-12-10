@@ -1655,7 +1655,7 @@ function PlayerCardContent({ bodyRef, player, displayRank, winPct, predicted, wi
                           <div style={{ fontSize:12, fontWeight:700, color:C.text, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
                             {isLive && <span style={{ color:"#f97316", fontWeight:800 }}>LIVE · </span>}vs {oppOwner || <span style={{ color:C.muted, fontWeight:600 }}>unowned</span>}
                           </div>
-                          <div style={{ fontSize:10, color:C.muted, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{t.name}{t.pot ? ` (P${t.pot})` : ""} v {oppName} · {fmt(m.utcDate)}</div>
+                          <div style={{ fontSize:10, color:C.muted, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{t.name}{t.pot ? ` (P${t.pot})` : ""} v {oppName}{POT[oppCode] ? ` (P${POT[oppCode]})` : ""} · {fmt(m.utcDate)}</div>
                         </div>
                         <div style={{ textAlign:"right", flexShrink:0 }}>
                           {earnedPts != null && <div style={{ fontSize:12, fontWeight:800, color: isLive ? "#f97316" : C.text }}>{earnedPts > 0 ? `+${earnedPts}` : earnedPts} pts</div>}

@@ -611,7 +611,7 @@
                       <Crest teamId={t.teamId} size={18} />
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>vs {ownerNameOf(r.opp.id) || "unowned"}</div>
-                        <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}{t.pot ? ` (P${t.pot})` : ""} v {clubNameOf(r.opp)} · {fmtDay(m.utcDate)}</div>
+                        <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}{t.pot ? ` (P${t.pot})` : ""} v {clubNameOf(r.opp)}{lgPotOf(r.opp.id) ? ` (P${lgPotOf(r.opp.id)})` : ""} · {fmtDay(m.utcDate)}</div>
                       </div>
                       <div style={{ textAlign: "right", flexShrink: 0 }}>
                         <div style={{ fontSize: 14, fontWeight: 800, color: C.text }}>{r.myGoals}–{r.oppGoals}</div>
@@ -631,7 +631,7 @@
                       <Crest teamId={t.teamId} size={18} />
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>vs {ownerNameOf(opp.id) || "unowned"}</div>
-                        <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}{t.pot ? ` (P${t.pot})` : ""} v {clubNameOf(opp)}</div>
+                        <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}{t.pot ? ` (P${t.pot})` : ""} v {clubNameOf(opp)}{lgPotOf(opp.id) ? ` (P${lgPotOf(opp.id)})` : ""}</div>
                       </div>
                       <div style={{ flexShrink: 0 }}><KickoffCountdown iso={m.utcDate} /></div>
                     </div>
@@ -819,7 +819,7 @@
                 <Crest teamId={r.opp.id} size={24} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>vs {ownerNameOf(r.opp.id) || "unowned"}</div>
-                  <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{clubNameOf(r.opp)} · {fmtDay(m.utcDate)} · {r.isHome ? "home" : "away"}{m.stage !== "REGULAR_SEASON" ? " · playoffs" : ""}</div>
+                  <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{clubNameOf(r.opp)}{lgPotOf(r.opp.id) ? ` (P${lgPotOf(r.opp.id)})` : ""} · {fmtDay(m.utcDate)} · {r.isHome ? "home" : "away"}{m.stage !== "REGULAR_SEASON" ? " · playoffs" : ""}</div>
                 </div>
                 <div style={{ textAlign: "right", flexShrink: 0 }}>
                   <div style={{ fontSize: 14, fontWeight: 800, color: C.text }}>{r.myGoals}–{r.oppGoals}</div>
@@ -840,7 +840,7 @@
                 <Crest teamId={opp.id} size={24} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>vs {ownerNameOf(opp.id) || "unowned"}</div>
-                  <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{clubNameOf(opp)} · {m.homeTeam.id === teamId ? "home" : "away"}</div>
+                  <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{clubNameOf(opp)}{lgPotOf(opp.id) ? ` (P${lgPotOf(opp.id)})` : ""} · {m.homeTeam.id === teamId ? "home" : "away"}</div>
                 </div>
                 <div style={{ flexShrink: 0 }}><KickoffCountdown iso={m.utcDate} /></div>
               </div>
