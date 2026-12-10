@@ -349,7 +349,7 @@
 </script>
 
 <script src="sim-seasons.js?v=2"></script>
-  <script src="cl-scoring.js?v=31"></script>
+  <script src="cl-scoring.js?v=32"></script>
 <!-- scoring.js defines PLAYERS, POT, PTS_INC, scorePlayers, deriveStages, etc.
      as classic-script globals (see scoring.js header comment for why it's a
      classic script and not type="module"). The Babel script below depends on
@@ -5068,7 +5068,6 @@ function InfoContent() {
                 { icon:"🅿️", label:"Parked Bus", desc:"Longest unbroken spell in the same position (not 1st, 5+ games)", tone:"bad" },
                 { icon:"👰", label:"Bridesmaid", desc:"Most games spent in 2nd place", tone:"bad" },
                 { icon:"🌟", label:"Matchday MVP", desc:"Most points in the latest matchday / round", tone:"good" },
-                { icon:"📸", label:"Photo Finish", desc:"Level with, or 1pt behind, the player directly above", tone:"good" },
                 { icon:"🗡️", label:"Kingslayer", desc:"Your club beat a club owned by the current leader (most recent)", tone:"good" },
                 { icon:"⚡", label:"On Fire", desc:"Most points scored last round", tone:"good" },
                 { icon:"🔪", label:"Giant Killer", desc:"The biggest league-phase upset (largest pot gap)", tone:"good" },
@@ -5095,7 +5094,6 @@ function InfoContent() {
                 { icon:"🧊", label:"Cold Streak", desc:"Owns the club on the longest current winless run (3+)", tone:"bad" },
                 { icon:"🍼", label:"Bottler", desc:"Pot 1 club beaten by a Pot 3/4 side (most recent)", tone:"bad" },
                 { icon:"😜", label:"Spoilsport", desc:"Pot 3/4 club held a Pot 1 side to a draw (most recent)", tone:"good" },
-                { icon:"👯", label:"Double Trouble", desc:"Two of your clubs won on the same night", tone:"good" },
                 { icon:"🎯", label:"Penalty Kings", desc:"Owns the winner of the most recent penalty shoot-out", tone:"good" },
                 { icon:"💔", label:"Nearly Men", desc:"Lost a two-legged tie by one goal or on penalties", tone:"bad" },
                 { icon:"🧘", label:"Steady Eddie", desc:"Highest share of club games that earned points", tone:"good" },

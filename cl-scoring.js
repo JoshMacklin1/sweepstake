@@ -1113,16 +1113,6 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
       });
       if (mvp) add(mvp.name, { icon:"🌟", label:"Matchday MVP", desc:`Top scorer of ${nice(last.label)} (+${mvp.g}pts)`, tone:"good" });
     }
-
-    // 📸 Photo Finish — the tightest gap in the table: 1pt or level with the
-    // player directly above (once they've scored)
-    const sorted = ps.slice().sort((a, b) => b.total - a.total);
-    let photo = null;
-    for (let k = 1; k < sorted.length; k++) {
-      const gap = sorted[k - 1].total - sorted[k].total;
-      if (sorted[k].total > 0 && gap <= 1 && (!photo || gap < photo.gap || (gap === photo.gap && lastAt(sorted[k].name) > lastAt(photo.name)))) photo = { name: sorted[k].name, above: sorted[k - 1].name, gap };
-    }
-    if (photo) add(photo.name, { icon:"📸", label:"Photo Finish", desc: photo.gap === 0 ? `Level on points with ${photo.above}` : `Just 1pt behind ${photo.above}`, tone:"good" });
   })();
 
   // 🗡️ Kingslayer — most recent win by your club over a club owned by the
@@ -1496,19 +1486,6 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
   });
   if (bottle) ownersOf(bottle.fav).forEach(n => add(n, { icon:"🍼", label:"Bottler", desc:`${clubName(bottle.fav)} beaten by Pot ${potOf(bottle.dog)} ${clubName(bottle.dog)}`, tone:"bad" }));
   if (spoil) ownersOf(spoil.dog).forEach(n => add(n, { icon:"😜", label:"Spoilsport", desc:`${clubName(spoil.dog)} held Pot 1 ${clubName(spoil.fav)}`, tone:"good" }));
-  // 👯 Double Trouble — two of your clubs won on the same day (most recent)
-  let dbl = null;
-  const winsByDay = {};
-  finRaw.forEach(m => {
-    const hs = m.score.fullTime.home, as_ = m.score.fullTime.away;
-    if (hs === as_) return;
-    const w = hs > as_ ? m.homeTeam.tla : m.awayTeam.tla, day = m.utcDate.slice(0, 10);
-    (winsByDay[day] = winsByDay[day] || new Set()).add(w);
-  });
-  Object.keys(winsByDay).sort().forEach(day => {
-    real.forEach(p => { const n = (p.codes || []).filter(c => winsByDay[day].has(c)).length; if (n >= 2) dbl = { name: p.name, n, day }; });
-  });
-  if (dbl) add(dbl.name, { icon:"👯", label:"Double Trouble", desc:`${dbl.n} clubs won on the same night`, tone:"good" });
   // 🎯 Penalty Kings — owns the winner of the MOST RECENT shoot-out (one
   // event, so only that club's owners — not every shoot-out winner all season)
   let shoot = null;
