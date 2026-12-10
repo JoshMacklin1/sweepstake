@@ -1364,256 +1364,6 @@
       );
     }
 
-    // ── GAMEWEEK — FPL-style week-by-week view (calendar weeks, Mon–Sun).
-    //    Numbers come from lgGameweek (league-scoring.js). "This is me" is
-    //    per league, per device (localStorage lsw_me). ─────────────────────
-    const ME_KEY = LSP + "lsw_me";
-    const readMe = (code) => { try { return (JSON.parse(localStorage.getItem(ME_KEY) || "{}") || {})[code] || null; } catch (e) { return null; } };
-    const writeMe = (code, name) => { try { const m = JSON.parse(localStorage.getItem(ME_KEY) || "{}") || {}; if (name) m[code] = name; else delete m[code]; localStorage.setItem(ME_KEY, JSON.stringify(m)); } catch (e) {} };
-    const fmtRange = (w) => {
-      // Label with the actual fixture dates (a gameweek may span a folded-in break).
-      const a = new Date((w.first || w.start) + "T00:00:00Z"),
-        b = w.last ? new Date(w.last + "T00:00:00Z") : new Date(new Date(w.end + "T00:00:00Z").getTime() - 864e5);
-      const mon = (d) => d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
-      return a.getUTCMonth() === b.getUTCMonth()
-        ? `${a.getUTCDate()}–${b.getUTCDate()} ${mon(b)}`
-        : `${a.getUTCDate()} ${mon(a)} – ${b.getUTCDate()} ${mon(b)}`;
-    };
-    function GameweekTab({ group, matches, ranked, matchPtsById, anchorIso, onTeamClick, onMatchClick, onPlayerClick, afterPitch, onOpenRace, embedded }) {
-      const code = (group && (group.code || group.label)) || "LEAGUE";
-      const weeks = useMemo(() => (typeof lgWeeks === "function" ? lgWeeks(matches) : []), [matches]);
-      const teamHist = useMemo(() => (typeof deriveLeagueTeamHistory === "function" ? deriveLeagueTeamHistory(matches) : { frames: [], history: {} }), [matches]);
-      const [weekIdx, setWeekIdx] = useState(null);
-      const [mode, setMode] = useState("pitch");
-      const [me, setMe] = useState(() => readMe(code));
-      const [viewing, setViewing] = useState(null);
-      const [picker, setPicker] = useState(false);
-      if (!weeks.length || typeof lgGameweek !== "function") {
-        return <div style={{ color: C.muted, textAlign: "center", padding: 40 }}>No fixtures yet.</div>;
-      }
-      const defaultIdx = typeof lgWeekIndexOf === "function" ? lgWeekIndexOf(weeks, anchorIso) : weeks.length - 1;
-      const wi = Math.max(0, Math.min(weeks.length - 1, weekIdx == null ? defaultIdx : weekIdx));
-      const week = weeks[wi];
-      const gw = lgGameweek(matches, ranked, teamHist, matchPtsById, week);
-      const names = ranked.map(p => p.name);
-      const who = (viewing && names.includes(viewing)) ? viewing : (me && names.includes(me)) ? me : (gw.highest ? gw.highest.name : names[0]);
-      const pw = gw.players.find(p => p.name === who) || { name: who, pts: 0, clPts: 0, bonusPts: 0, rank: "–", teams: [] };
-      // FPL-style: a club yet to play this gameweek shows its fixture ("HUL (A)")
-      // instead of a score. Unplayed = in this week and not settled/live.
-      const fixturesLeft = (teamId) => matches
-        .filter(m => { const d = m.utcDate.slice(0, 10); return d >= week.start && d < week.end && (m.homeTeam.id === teamId || m.awayTeam.id === teamId) && !(typeof lgIsSettled === "function" && lgIsSettled(m)); })
-        .sort((a, b) => a.utcDate.localeCompare(b.utcDate));
-      const fixtureLabel = (m, teamId) => {
-        const home = m.homeTeam.id === teamId, opp = home ? m.awayTeam : m.homeTeam;
-        const k = typeof LEAGUE_TEAMS !== "undefined" && LEAGUE_TEAMS[opp.id];
-        const tla = ((k && k.tla) || opp.tla || (opp.shortName || "?").slice(0, 3)).trim().toUpperCase();
-        return `${tla} (${home ? "H" : "A"})`;
-      };
-      const needsMe = !me && !picker && names.length > 0;
-      const statCell = (big, label, onClick) => (
-        <div onClick={onClick} style={{ textAlign: "center", padding: "10px 4px", cursor: onClick ? "pointer" : "default" }}>
-          <div style={{ fontSize: 22, fontWeight: 900, color: C.text, lineHeight: 1.1 }}>{big}</div>
-          <div style={{ fontSize: 11, color: C.muted, marginTop: 3 }}>{label}{onClick ? " ›" : ""}</div>
-        </div>
-      );
-      const arrowBtn = (dir, disabled) => (
-        <button disabled={disabled} onClick={() => setWeekIdx(wi + dir)} aria-label={dir < 0 ? "Previous week" : "Next week"} style={{
-          width: 40, height: 40, borderRadius: "50%", border: "none", background: disabled ? "transparent" : "rgba(255,255,255,0.08)",
-          color: disabled ? C.border : C.text, fontSize: 20, fontWeight: 800, cursor: disabled ? "default" : "pointer", flexShrink: 0,
-        }}>{dir < 0 ? "‹" : "›"}</button>
-      );
-      const segBtn = (id, label) => (
-        <button onClick={() => setMode(id)} style={{ flex: 1, padding: "9px 6px", border: "none", borderRadius: 10, fontWeight: 700, fontSize: 13, cursor: "pointer",
-          background: mode === id ? C.accent : "transparent", color: mode === id ? C.bg : C.dim }}>{label}</button>
-      );
-      const sect = { fontSize: 11, color: C.text, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", margin: "20px 0 8px" };
-      return (
-        <div style={{ padding: embedded ? 0 : "0 14px" }}>
-          {/* Week header */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-            {arrowBtn(-1, wi === 0)}
-            <div style={{ flex: 1, textAlign: "center" }}>
-              <div style={{ fontSize: 22, fontWeight: 900, color: C.text }}>{GW_WORD} {week.n}</div>
-              <div style={{ fontSize: 12, color: C.muted }}>{fmtRange(week)}{wi === defaultIdx ? " · this week" : ""}</div>
-            </div>
-            {arrowBtn(1, wi === weeks.length - 1)}
-          </div>
-          {/* Whose week */}
-          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginBottom: 12 }}>
-            <button onClick={() => setPicker(true)} style={{ background: "transparent", border: `1px solid ${C.border}`, borderRadius: 16, padding: "5px 12px", color: C.text, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
-              {who}{who === me ? " (you)" : ""} ▾
-            </button>
-          </div>
-          {/* Stats */}
-          <div style={{ ...s.card, display: "grid", gridTemplateColumns: "1fr 1.3fr 1fr", alignItems: "center", padding: "6px 4px", marginBottom: 12 }}>
-            <div>
-              {statCell(gw.played > 0 ? gw.avg : "–", "League avg")}
-              <div style={{ borderTop: `1px solid ${C.border}`, margin: "0 8px" }} />
-              {statCell(gw.highest ? gw.highest.pts : "–", gw.highest ? `Highest · ${gw.highest.name}` : "Highest", gw.highest ? () => (onPlayerClick ? onPlayerClick(gw.highest.name) : setViewing(gw.highest.name)) : undefined)}
-            </div>
-            <div style={{ borderRadius: 14, padding: "16px 6px", textAlign: "center", background: "linear-gradient(135deg, #22c55e, #15803d)", boxShadow: "0 8px 24px rgba(34,197,94,0.25)" }}>
-              <div style={{ fontSize: 44, fontWeight: 900, color: "#06140b", lineHeight: 1 }}>{pw.pts}</div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#0d2a17", marginTop: 4 }}>Week points</div>
-            </div>
-            <div>
-              {statCell(gw.played > 0 && typeof pw.rank === "number" ? ord(pw.rank) : "–", `Week rank of ${gw.players.length}`)}
-              <div style={{ borderTop: `1px solid ${C.border}`, margin: "0 8px" }} />
-              {((typeof lgHasCL === "function" && lgHasCL()) && !CL_ED)
-                ? statCell(`${pw.clPts > 0 ? "+" : ""}${pw.clPts}`, "From CL 🏆")
-                : statCell(((ranked.find(r => r.name === who) || {}).total) ?? 0, "Season total")}
-            </div>
-          </div>
-          {pw.bonusPts !== 0 && (
-            <div style={{ fontSize: 11, color: pw.bonusPts > 0 ? C.gold : C.red, textAlign: "center", marginBottom: 10 }}>
-              Includes {pw.bonusPts > 0 ? "+" : ""}{pw.bonusPts} in {typeof lgHasCL === "function" && lgHasCL() ? (CL_ED ? "stage" : "season / CL stage") : "season"} bonuses confirmed this week
-            </div>
-          )}
-          {/* Pitch / List */}
-          <div style={{ display: "flex", gap: 4, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 4, marginBottom: 12 }}>
-            {segBtn("pitch", "Pitch")}{segBtn("list", "List")}
-          </div>
-          {gw.played === 0 && <div style={{ fontSize: 12, color: C.muted, textAlign: "center", marginBottom: 10 }}>No matches played this week yet.</div>}
-          {mode === "pitch" ? (
-            // One pitch row per league (league order), like the FPL pitch's position rows.
-            <div style={{ borderRadius: 16, padding: "10px 8px", background: "repeating-linear-gradient(180deg, #1f7a3a 0 64px, #1b6e34 64px 128px)", border: `1px solid ${C.border}` }}>
-              {(CL_ED ? [1, 2, 3, 4] : (typeof LEAGUE_COMPETITIONS !== "undefined" ? Object.keys(LEAGUE_COMPETITIONS).filter(c => LEAGUE_COMPETITIONS[c].type !== "cup") : [])).map(L => {
-                const row = CL_ED ? pw.teams.filter(t => t.pot === L) : pw.teams.filter(t => t.league === L);
-                if (!row.length) return null;
-                return (
-                  <div key={L} style={{ marginBottom: 6 }}>
-                    <div style={{ fontSize: 9, fontWeight: 800, color: "rgba(255,255,255,0.78)", letterSpacing: "0.08em", textTransform: "uppercase", margin: "0 0 3px 4px" }}>
-                      {CL_ED ? `Tier ${L}${L === 1 ? " · favourites" : L === 4 ? " · underdogs" : ""}` : LEAGUE_COMPETITIONS[L].label} <span style={{ color: "rgba(255,255,255,0.55)" }}>· {row.reduce((a, t) => a + t.pts, 0)} pts</span>
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "center", gap: 8 }}>
-                      {row.map(t => (
-                        <div key={t.teamId} onClick={() => onTeamClick(t.teamId)} style={{ cursor: "pointer", flex: "0 1 25%", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center" }}>
-                          <div style={{ position: "relative", background: "rgba(0,0,0,0.18)", borderRadius: "10px 10px 0 0", padding: "6px 6px 4px", width: "100%", display: "flex", justifyContent: "center", boxSizing: "border-box" }}>
-                            <Crest teamId={t.teamId} size={30} />
-                            {t.clPts !== 0 && <span style={{ position: "absolute", top: 2, right: 3, fontSize: 10 }}>🏆</span>}
-                          </div>
-                          <div style={{ width: "100%", background: "#f4f6f4", color: "#0d1f12", fontSize: 10, fontWeight: 800, textAlign: "center", padding: "3px 2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", boxSizing: "border-box" }}>{t.name}</div>
-                          {(() => {
-                            const left = fixturesLeft(t.teamId);
-                            const showFixture = t.results.length === 0 && left.length > 0;
-                            return showFixture
-                              ? <div style={{ width: "100%", background: "#f4f6f4", color: "#0d1f12", fontSize: left.length > 1 ? 10 : 11, fontWeight: 800, lineHeight: 1.25, textAlign: "center", padding: "3px 3px", borderRadius: "0 0 10px 10px", boxSizing: "border-box", borderTop: "1px solid #d6dcd7", whiteSpace: "normal", overflowWrap: "anywhere" }}>{left.map(m => fixtureLabel(m, t.teamId)).join(", ")}</div>
-                              : <div style={{ width: "100%", background: "#0d1f12", color: t.pts < 0 ? C.red : "#fff", fontSize: 12, fontWeight: 900, textAlign: "center", padding: "3px 2px", borderRadius: "0 0 10px 10px", boxSizing: "border-box" }}>{t.results.length || t.pts ? t.pts : "–"}</div>;
-                          })()}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div style={{ ...s.card, overflow: "hidden" }}>
-              {pw.teams.map((t, i) => (
-                <div key={t.teamId} onClick={() => onTeamClick(t.teamId)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", cursor: "pointer", borderBottom: i < pw.teams.length - 1 ? `1px solid ${C.border}` : "none" }}>
-                  <Crest teamId={t.teamId} size={26} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{t.name}<span style={{ fontSize: 9, color: C.muted, fontWeight: 600 }}> (P{t.pot})</span></div>
-                    <div style={{ fontSize: 11, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {t.results.length === 0 ? (fixturesLeft(t.teamId).length
-                        ? fixturesLeft(t.teamId).map(m => `${fixtureLabel(m, t.teamId)} · ${fmtDay(m.utcDate)} ${fmtTime(m.utcDate)}`).join(" · ")
-                        : "No game this week") : t.results.map(x => {
-                        const home = x.m.homeTeam.id === t.teamId;
-                        const opp = home ? x.m.awayTeam : x.m.homeTeam;
-                        const ft = x.m.score && x.m.score.fullTime;
-                        const sc = ft ? (home ? `${ft.home}–${ft.away}` : `${ft.away}–${ft.home}`) : "";
-                        const oppName = (typeof LEAGUE_TEAMS !== "undefined" && LEAGUE_TEAMS[opp.id]) ? LEAGUE_TEAMS[opp.id].name : (opp.shortName || opp.tla || "?");
-                        return `${x.r} ${sc} v ${oppName}${x.m.competition && x.m.competition.code === "CL" ? " 🏆" : ""}`;
-                      }).join(" · ")}
-                      {t.bonusPts !== 0 ? ` · ${t.bonusPts > 0 ? "+" : ""}${t.bonusPts} bonus` : ""}
-                    </div>
-                  </div>
-                  <div style={{ fontSize: 16, fontWeight: 900, color: t.pts < 0 ? C.red : t.pts > 0 ? C.text : C.muted, flexShrink: 0 }}>{t.pts > 0 ? "+" : ""}{t.pts}</div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {afterPitch && <div style={{ marginTop: 16 }}>{afterPitch}</div>}
-
-          {/* Gameweek table — players ranked on this week's points only */}
-          <div style={sect}>{GW_WORD} {week.n} table</div>
-          <div style={{ ...s.card, overflow: "hidden" }}>
-            <div style={{ display: "flex", padding: "7px 12px", fontSize: 10, color: C.muted, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", borderBottom: `1px solid ${C.border}` }}>
-              <span style={{ width: 28 }}>Pos</span><span style={{ flex: 1 }}>Player</span>{(typeof lgHasCL === "function" && lgHasCL()) && !CL_ED && <span style={{ width: 52, textAlign: "right" }}>CL</span>}<span style={{ width: 44, textAlign: "right" }}>Pts</span>
-            </div>
-            {gw.players.map((p, i) => (
-              <div key={p.name} onClick={() => (onPlayerClick ? onPlayerClick(p.name) : setViewing(p.name))} style={{ display: "flex", alignItems: "center", padding: "9px 12px", cursor: "pointer",
-                background: p.name === who ? "rgba(34,197,94,0.08)" : "transparent", borderBottom: i < gw.players.length - 1 ? `1px solid ${C.border}` : "none" }}>
-                <span style={{ width: 28, fontSize: 13, color: C.muted, fontWeight: 800 }}>{gw.played > 0 ? p.rank : "–"}</span>
-                <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}{p.name === me ? <span style={{ fontSize: 10, color: C.accent }}> · you</span> : null}</span>
-                {(typeof lgHasCL === "function" && lgHasCL()) && !CL_ED && <span style={{ width: 52, textAlign: "right", fontSize: 11, color: p.clPts ? C.gold : C.border }}>{p.clPts ? `${p.clPts > 0 ? "+" : ""}${p.clPts} 🏆` : "–"}</span>}
-                <span style={{ width: 44, textAlign: "right", fontSize: 15, fontWeight: 900, color: p.pts < 0 ? C.red : C.text }}>{p.pts}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* This gameweek's games: results newest first (live on top), then fixtures soonest first */}
-          {(() => {
-            const inWeek = matches.filter(m => {
-              const d = m.utcDate.slice(0, 10), c = m.competition && m.competition.code;
-              if (d < week.start || d >= week.end) return false;
-              return c === "CL" || (typeof LEAGUE_COMPETITIONS !== "undefined" && LEAGUE_COMPETITIONS[c] && m.stage === "REGULAR_SEASON");
-            });
-            const settled = (m) => typeof lgIsSettled === "function" && lgIsSettled(m);
-            const live = (m) => m.status === "IN_PLAY" || m.status === "PAUSED";
-            const results = inWeek.filter(settled).sort((a, b) => (live(b) - live(a)) || b.utcDate.localeCompare(a.utcDate));
-            const fixtures = inWeek.filter(m => !settled(m)).sort((a, b) => a.utcDate.localeCompare(b.utcDate));
-            const list = (arr) => (
-              <div style={{ ...s.card, overflow: "hidden" }}>
-                {arr.map((m, i) => <HomeMatchRow key={m.id} m={m} matchPtsById={matchPtsById} onTeamClick={onTeamClick} onMatchClick={onMatchClick} isLast={i === arr.length - 1} banners />)}
-              </div>
-            );
-            return (<>
-              <div style={sect}>{GW_WORD} {week.n} results{results.length ? ` · ${results.length}` : ""}</div>
-              {results.length ? list(results) : <div style={{ ...s.card, padding: 14, fontSize: 12, color: C.muted }}>No results yet this gameweek.</div>}
-              {fixtures.length > 0 && <>
-                <div style={sect}>{GW_WORD} {week.n} fixtures · {fixtures.length}</div>
-                {list(fixtures)}
-              </>}
-            </>);
-          })()}
-
-          {onOpenRace && !embedded && (
-            <button onClick={onOpenRace} style={{ ...s.card, width: "100%", marginTop: 16, padding: "14px", color: C.accent, fontWeight: 800, fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-              🏁 The Race — season so far ›
-            </button>
-          )}
-          <div style={{ fontSize: 10, color: C.muted, textAlign: "center", margin: embedded ? "8px 0 18px" : "10px 0 4px" }}>{CL_ED ? "A matchday is a Champions League week (Mon–Sun); weeks without CL games are skipped. Matchday points add up to the total." : "Gameweeks run Monday–Sunday across every league; international breaks are skipped. Weekly points add up to the season total."}</div>
-
-          {(picker || needsMe) && (
-            <div onClick={() => { setPicker(false); if (!me) { writeMe(code, "__browse__"); setMe("__browse__"); } }} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-              <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 480, maxHeight: "75vh", display: "flex", flexDirection: "column", background: C.bg, border: `1px solid ${C.border}`, borderRadius: "18px 18px 0 0" }}>
-                <div style={{ padding: "14px 16px", borderBottom: `1px solid ${C.border}` }}>
-                  <div style={{ fontSize: 16, fontWeight: 900, color: C.text }}>{needsMe ? "Who are you?" : "View whose week?"}</div>
-                  <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>{needsMe ? "Pick yourself once — Gameweek will open on your week (saved on this phone)." : "Tap a name to view their week. ★ marks you."}</div>
-                </div>
-                <div style={{ overflowY: "auto" }}>
-                  {names.map(n => (
-                    <div key={n} style={{ display: "flex", alignItems: "center", borderBottom: `1px solid ${C.border}` }}>
-                      <button onClick={() => { if (needsMe) { writeMe(code, n); setMe(n); } setViewing(n); setPicker(false); }} style={{ flex: 1, textAlign: "left", padding: "12px 16px", background: "none", border: "none", color: C.text, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
-                        {n === me ? "★ " : ""}{n}
-                      </button>
-                      {!needsMe && n !== me && (
-                        <button onClick={() => { writeMe(code, n); setMe(n); setViewing(n); setPicker(false); }} style={{ background: "none", border: "none", color: C.accent, fontSize: 12, fontWeight: 700, padding: "12px 16px", cursor: "pointer" }}>This is me</button>
-                      )}
-                    </div>
-                  ))}
-                  <button onClick={() => { if (needsMe) { writeMe(code, "__browse__"); setMe("__browse__"); } setPicker(false); }} style={{ width: "100%", padding: "14px 16px", background: "none", border: "none", color: C.muted, fontSize: 13, cursor: "pointer", textAlign: "left" }}>
-                    {needsMe ? "Just browsing" : "Cancel"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      );
-    }
-
     function RaceTab({ ranked, matches, anchorIso, replayOn }) {
       const [showRace, setShowRace] = React.useState(false);
       const { frames, history } = React.useMemo(
@@ -2119,6 +1869,63 @@
       return [...deal(items.filter(b => b.isNew)), ...deal(items.filter(b => !b.isNew))];
     }
 
+    // ── Swipeable section (Home): several titled cards side by side — swipe, or
+    //    tap a title, to switch. No auto-advance (unlike the accolades carousel).
+    function SwipePanes({ panes }) {
+      const ref = React.useRef(null);
+      const paneRefs = React.useRef([]);
+      const [idx, setIdx] = useState(0);
+      const [h, setH] = useState(null);
+      useEffect(() => { if (idx > panes.length - 1) { setIdx(0); if (ref.current) ref.current.scrollLeft = 0; } }, [panes.length]);
+      // The strip is as tall as the pane on show (lists differ in length), and
+      // follows it if its content changes.
+      useEffect(() => {
+        const el = paneRefs.current[idx]; if (!el) return;
+        const upd = () => setH(el.offsetHeight);
+        upd();
+        if (typeof ResizeObserver === "undefined") return;
+        const ro = new ResizeObserver(upd); ro.observe(el);
+        return () => ro.disconnect();
+      }, [idx]);
+      const go = (i) => { const el = ref.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" }); };
+      const onScroll = () => { const el = ref.current; if (el) setIdx(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); };
+      return (
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ ...s.label, display: "flex", alignItems: "center", gap: 14 }}>
+            {panes.map((p, i) => (
+              <button key={p.title} onClick={() => go(i)} style={{
+                background: "none", border: "none", padding: "0 0 3px", cursor: "pointer", font: "inherit", letterSpacing: "inherit", textTransform: "inherit",
+                color: i === idx ? C.dim : C.muted, opacity: i === idx ? 1 : 0.6, display: "flex", alignItems: "center", gap: 6,
+                borderBottom: `2px solid ${i === idx ? C.accent : "transparent"}`, transition: "all 0.2s",
+              }}><span>{p.icon}</span>{p.title}</button>
+            ))}
+            {panes.length === 2 && <span className="swipe-hint" style={{ marginLeft: "auto", fontSize: 10, color: C.muted, letterSpacing: 0, textTransform: "none", fontWeight: 600 }}>swipe ‹ ›</span>}
+          </div>
+          <div ref={ref} onScroll={onScroll} style={{ display: "flex", alignItems: "flex-start", overflowX: "auto", overflowY: "hidden", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", msOverflowStyle: "none", gap: 12, height: h == null ? "auto" : h, transition: "height 0.25s ease" }}>
+            {panes.map((p, pi) => (
+              <div key={p.title} ref={el => { paneRefs.current[pi] = el; }} style={{ flex: "0 0 100%", scrollSnapAlign: "start", scrollSnapStop: "always", minWidth: 0 }}>
+                <div style={{ ...s.card, marginBottom: 0 }}>
+                  {p.empty ? <div style={{ padding: "14px", fontSize: 12, color: C.muted }}>{p.empty}</div> : p.body}
+                  {p.onOpen && (
+                    <button onClick={p.onOpen} style={{
+                      width: "100%", padding: "10px 14px", background: "transparent", border: "none",
+                      borderTop: `1px solid ${C.border}`, color: C.accent, fontSize: 12, fontWeight: 700,
+                      cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
+                    }}>{p.linkLabel} <span style={{ fontSize: 14, lineHeight: 1 }}>›</span></button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+          {panes.length > 1 && <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 8 }}>
+            {panes.map((p, i) => (
+              <button key={p.title} aria-label={p.title} onClick={() => go(i)} style={{ width: i === idx ? 18 : 7, height: 7, borderRadius: 4, border: "none", padding: 0, cursor: "pointer", transition: "width 0.2s ease", background: i === idx ? C.accent : C.border }} />
+            ))}
+          </div>}
+        </div>
+      );
+    }
+
     // ── New-accolades carousel — full-width cards that advance on their own
     //    every AUTO_MS (looping) and can be swiped (native scroll-snap). Any
     //    touch / scroll by the user pauses auto-advance for PAUSE_MS. ─────────
@@ -2182,27 +1989,31 @@
       );
     }
 
-    function HomeTab({ group, matches, ranked, badges, weekWindow, matchPtsById, hist, outcomes, anchorIso, setTab, openPlayerModal, openTeamModal, openMatchModal, familyRows = [], openFamilyModal, onOpenSwitcher }) {
+    // Gameweek date label — actual fixture dates (a week may span a folded-in break).
+    const fmtRange = (w) => {
+      const a = new Date((w.first || w.start) + "T00:00:00Z"),
+        b = w.last ? new Date(w.last + "T00:00:00Z") : new Date(new Date(w.end + "T00:00:00Z").getTime() - 864e5);
+      const mon = (d) => d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+      return a.getUTCMonth() === b.getUTCMonth()
+        ? `${a.getUTCDate()}–${b.getUTCDate()} ${mon(b)}`
+        : `${a.getUTCDate()} ${mon(a)} – ${b.getUTCDate()} ${mon(b)}`;
+    };
+
+    // ── Home — same layout as the Champions League edition: Top Players ⇄
+    //    Top Teams ⇄ Families (swipe), the accolades carousel, then a Gameweek
+    //    block (‹ › weeks; Scores ⇄ Table). The FPL-style pitch was retired.
+    function HomeTab({ group, matches, ranked, badges, weekWindow, matchPtsById, hist, weekMove = {}, outcomes, anchorIso, setTab, openPlayerModal, openTeamModal, openMatchModal, familyRows = [], openFamilyModal, onOpenSwitcher }) {
       const newAccolades = useMemo(
         () => (typeof computeNewLeagueBadges === "function" ? computeNewLeagueBadges(badges, matches, anchorIso) : []),
         [badges, matches, anchorIso]
       );
       const rankColors = ["#84cc16", "#94a3b8", "#b45309"];
       const [showAllAccolades, setShowAllAccolades] = React.useState(false);
-      const accoladesPanel = (<>
-          {/* New accolades (last 7 days) — carousel shown under the gameweek pitch */}
-          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", margin: "2px 2px 8px" }}>
-            <div style={{ ...s.label, margin: 0, display: "flex", alignItems: "center", gap: 6 }}><span>🏅</span>New accolades</div>
-            <button onClick={() => setShowAllAccolades(true)} style={{ background: "none", border: "none", color: C.accent, fontSize: 12, fontWeight: 700, cursor: "pointer", padding: 0 }}>View all ›</button>
-          </div>
-          {newAccolades.length === 0 ? (
-            <div style={{ ...s.card, padding: "14px", fontSize: 12, color: C.muted, marginBottom: 16 }}>No new accolades in the last 7 days.</div>
-          ) : (
-            <AccoladeCarousel items={fairAccoladeOrder(newAccolades)} onOpen={openPlayerModal} />
-          )}
-      </>);
-      const gwEmbed = <GameweekTab key={group ? group.code : "g"} embedded group={group} matches={matches} ranked={ranked} matchPtsById={matchPtsById} anchorIso={anchorIso} onTeamClick={openTeamModal} onMatchClick={openMatchModal} onPlayerClick={openPlayerModal} afterPitch={accoladesPanel} />;
-
+      const teamHistAll = useMemo(() => (typeof deriveLeagueTeamHistory === "function" ? deriveLeagueTeamHistory(matches) : { frames: [], history: {} }), [matches]);
+      const weeks = useMemo(() => (typeof lgWeeks === "function" ? lgWeeks(matches) : []), [matches]);
+      const [weekIdx, setWeekIdx] = useState(null);
+      const [gwAll, setGwAll] = useState(false);
+      const toTab = (t, v) => { window.scrollTo(0, 0); setTab(t, v); };
 
       const posPill = (delta) => (
         <div style={{
@@ -2211,6 +2022,10 @@
           color: delta === 0 ? "#94a3b8" : delta > 0 ? C.accent : C.red,
         }}>{delta === 0 ? "0 pos" : `${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)} pos`}</div>
       );
+      const rankDot = (i) => (
+        <div style={{ width: 26, height: 26, borderRadius: "50%", flexShrink: 0, background: rankColors[i], display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, color: "#080c18" }}>{i + 1}</div>
+      );
+      const rowStyle = (i, n) => ({ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", cursor: "pointer", borderBottom: i < n - 1 ? `1px solid ${C.border}` : "none" });
 
       // Champions League knockout — only surface on Home once the KO ties exist.
       const clKoStarted = useMemo(() => {
@@ -2220,39 +2035,79 @@
           (r.ties || []).some(t => t && (t.a != null || t.b != null)));
       }, [matches]);
 
-      const Section = ({ icon, title, onOpen, linkLabel, empty, children }) => (
-        <div style={{ marginBottom: 16 }}>
-          <div style={{ ...s.label, display: "flex", alignItems: "center", gap: 6 }}><span>{icon}</span>{title}</div>
-          <div style={s.card}>
-            {empty ? <div style={{ padding: "14px", fontSize: 12, color: C.muted }}>{empty}</div> : children}
-            {onOpen && (
-              <button onClick={onOpen} style={{
-                width: "100%", padding: "10px 14px", background: "transparent", border: "none",
-                borderTop: `1px solid ${C.border}`, color: C.accent, fontSize: 12, fontWeight: 700,
-                cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
-              }}>
-                {linkLabel} <span style={{ fontSize: 14, lineHeight: 1 }}>›</span>
-              </button>
-            )}
-          </div>
-        </div>
-      );
+      const topThree = ranked.slice(0, 3);
+      const teamRows = (() => {
+        const out = [];
+        ranked.forEach(p => (p.teams || []).forEach(t => out.push({ ...t, owner: p.name })));
+        return out.sort((a, b) => (b.total - a.total) || a.name.localeCompare(b.name)).slice(0, 3);
+      })();
+      const topFamilies = familyRows.slice(0, 3);
+
+      // Accolades: new (last 7 days) first, then everyone's current ones, dealt fairly
+      const accItems = (() => {
+        const newKeys = new Set(newAccolades.map(b => b.name + "|" + b.label));
+        return [
+          ...newAccolades.map(b => ({ ...b, isNew: true })),
+          ...Object.entries(badges || {}).flatMap(([name, list]) => (list || []).map(b => ({ ...b, name })))
+            .filter(b => !newKeys.has(b.name + "|" + b.label)),
+        ];
+      })();
+
+      // Gameweek block
+      const gw = (() => {
+        if (!weeks.length || typeof lgGameweek !== "function") return null;
+        const defaultIdx = typeof lgWeekIndexOf === "function" ? lgWeekIndexOf(weeks, anchorIso) : weeks.length - 1;
+        const wi = Math.max(0, Math.min(weeks.length - 1, weekIdx == null ? defaultIdx : weekIdx));
+        const week = weeks[wi];
+        const data = lgGameweek(matches, ranked, teamHistAll, matchPtsById, week);
+        const games = matches.filter(m => {
+          const d = m.utcDate.slice(0, 10), c = m.competition && m.competition.code;
+          if (d < week.start || d >= week.end) return false;
+          return c === "CL" || (typeof LEAGUE_COMPETITIONS !== "undefined" && LEAGUE_COMPETITIONS[c] && m.stage === "REGULAR_SEASON");
+        }).sort((a, b) => a.utcDate.localeCompare(b.utcDate));
+        const live = games.some(m => m.status === "IN_PLAY" || m.status === "PAUSED");
+        return { wi, week, data, games, live, isNow: wi === defaultIdx };
+      })();
 
       return (
         <div style={{ padding: "0 14px" }}>
-
-
-          {gwEmbed}
-
-          {familyRows.length > 0 && (
-            <Section icon="👨‍👩‍👧‍👦" title="Top Families" onOpen={() => { window.scrollTo(0, 0); setTab("table", "families"); }} linkLabel="View all families">
-              {familyRows.slice(0, 3).map((f, i) => (
-                <div key={f.name} onClick={() => openFamilyModal(f.name)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", cursor: "pointer", borderBottom: i < Math.min(3, familyRows.length) - 1 ? `1px solid ${C.border}` : "none" }}>
-                  <div style={{
-                    width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
-                    background: rankColors[i], display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 12, fontWeight: 800, color: "#080c18",
-                  }}>{i + 1}</div>
+          {/* Top Players ⇄ Top Teams ⇄ Families — swipe (or tap the titles) */}
+          <SwipePanes panes={[
+            { icon: "🏆", title: "Top Players", linkLabel: "View all players", empty: topThree.length === 0 ? "No standings yet" : null,
+              onOpen: () => toTab("table", "players"),
+              body: topThree.map((p, i) => (
+                <div key={p.name} className="player-card" onClick={() => openPlayerModal(p.name)} style={rowStyle(i, topThree.length)}>
+                  {rankDot(i)}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: 4 }}>{p.name}</div>
+                    <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>{(p.teams || []).map(t => <Crest key={t.teamId} teamId={t.teamId} size={14} />)}</div>
+                  </div>
+                  <Sparkline data={(hist && hist[p.name]) || [0]} width={70} height={28} color={p.total < 0 ? C.red : C.accent} />
+                  <div style={{ textAlign: "right", flexShrink: 0, minWidth: 50 }}>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: C.text, lineHeight: 1 }}>{p.total}</div>
+                    {posPill(weekMove[p.name] || 0)}
+                  </div>
+                </div>
+              )) },
+            { icon: "⚽", title: "Top Teams", linkLabel: "View all teams", empty: teamRows.length === 0 ? "No teams yet" : null,
+              onOpen: () => toTab("table", "teams"),
+              body: teamRows.map((t, i) => (
+                <div key={t.teamId} className="player-card" onClick={() => openTeamModal(t.teamId)} style={rowStyle(i, teamRows.length)}>
+                  {rankDot(i)}
+                  <Crest teamId={t.teamId} size={26} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.owner}</div>
+                    <div style={{ fontSize: 11, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name} ({POT_WORD === "Pot" ? "P" : "T"}{t.pot})</div>
+                  </div>
+                  <Sparkline data={(teamHistAll.history && teamHistAll.history[t.teamId]) || [0]} width={70} height={28} color={t.total < 0 ? C.red : C.accent} />
+                  <div style={{ fontSize: 18, fontWeight: 800, color: C.text, minWidth: 40, textAlign: "right" }}>{t.total}</div>
+                </div>
+              )) },
+            ...(topFamilies.length > 0 ? [{ icon: "👨‍👩‍👧‍👦", title: "Families", linkLabel: "View all families",
+              onOpen: () => toTab("table", "families"),
+              body: topFamilies.map((f, i) => (
+                <div key={f.name} className="player-card" onClick={() => openFamilyModal(f.name)} style={rowStyle(i, topFamilies.length)}>
+                  {rankDot(i)}
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</div>
                     <div style={{ fontSize: 11, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.members.map(m => m.name).join(" · ")}</div>
@@ -2263,9 +2118,59 @@
                     {posPill(f.move)}
                   </div>
                 </div>
-              ))}
-            </Section>
-          )}
+              )) }] : []),
+          ]} />
+
+          {/* Accolades carousel */}
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", margin: "2px 2px 8px" }}>
+            <div style={{ ...s.label, margin: 0, display: "flex", alignItems: "center", gap: 6 }}><span>🏅</span>Accolades</div>
+            <button onClick={() => setShowAllAccolades(true)} style={{ background: "none", border: "none", color: C.accent, fontSize: 12, fontWeight: 700, cursor: "pointer", padding: 0 }}>View all ›</button>
+          </div>
+          {accItems.length === 0
+            ? <div style={{ ...s.card, padding: "14px", fontSize: 12, color: C.muted, marginBottom: 16 }}>No accolades yet.</div>
+            : <AccoladeCarousel items={fairAccoladeOrder(accItems)} onOpen={openPlayerModal} />}
+
+          {/* Gameweek — one week at a time: Scores ⇄ Table, ‹ › between weeks */}
+          {gw && (() => {
+            const arrow = (dir) => {
+              const j = gw.wi + dir, ok = j >= 0 && j < weeks.length;
+              return <button aria-label={dir < 0 ? "Previous gameweek" : "Next gameweek"} disabled={!ok}
+                onClick={() => { if (ok) { setWeekIdx(j); setGwAll(false); } }}
+                style={{ width: 28, height: 28, borderRadius: "50%", border: `1px solid ${C.border}`, background: C.card, color: ok ? C.dim : C.border, cursor: ok ? "pointer" : "default", fontSize: 15, fontWeight: 700, lineHeight: 1, padding: 0, flexShrink: 0 }}>{dir < 0 ? "‹" : "›"}</button>;
+            };
+            const rows = gw.data.players;
+            const shown = gwAll ? rows : rows.slice(0, 8);
+            const scoresPane = { icon: "⚽", title: "Scores", linkLabel: "View all scores", onOpen: () => toTab("scores"),
+              empty: gw.games.length === 0 ? "No games this week" : null,
+              body: gw.games.map((m, i) => <HomeMatchRow key={m.id} m={m} matchPtsById={matchPtsById} onTeamClick={openTeamModal} onMatchClick={openMatchModal} isLast={i === gw.games.length - 1} banners />) };
+            const tablePane = { icon: "🏆", title: "Table",
+              linkLabel: rows.length > 8 ? (gwAll ? "Show top 8" : `Show all ${rows.length}`) : null,
+              onOpen: rows.length > 8 ? () => setGwAll(v => !v) : null,
+              empty: rows.length === 0 ? "No players yet" : null,
+              body: shown.map((p, i) => (
+                <div key={p.name} className="player-card" onClick={() => openPlayerModal(p.name)}
+                  style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 14px", cursor: "pointer", borderBottom: i < shown.length - 1 ? `1px solid ${C.border}` : "none" }}>
+                  <span style={{ width: 20, textAlign: "right", fontSize: 12, fontWeight: 800, color: gw.data.played > 0 && p.rank <= 3 && p.pts > 0 ? C.accent : C.muted, flexShrink: 0 }}>{gw.data.played > 0 ? p.rank : "–"}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>
+                  <span style={{ display: "flex", gap: 4, flexShrink: 0 }}>{(p.teams || []).filter(t => (t.results || []).length > 0).map(t => <Crest key={t.teamId} teamId={t.teamId} size={14} />)}</span>
+                  <span style={{ width: 44, textAlign: "right", fontSize: 14, fontWeight: 900, color: p.pts > 0 ? C.accent : p.pts < 0 ? C.red : C.muted, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>{p.pts > 0 ? `+${p.pts}` : p.pts}</span>
+                </div>
+              )) };
+            return (<>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "2px 2px 10px" }}>
+                {arrow(-1)}
+                <div style={{ flex: 1, textAlign: "center", minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: C.text }}>
+                    {GW_WORD} {gw.week.n}{gw.live && <span style={{ marginLeft: 6, fontSize: 9, fontWeight: 800, color: C.red, border: `1px solid ${C.red}66`, borderRadius: 4, padding: "1px 4px", verticalAlign: "middle" }}>LIVE</span>}
+                  </div>
+                  <div style={{ fontSize: 11, color: C.muted, marginTop: 1 }}>{fmtRange(gw.week)}{gw.isNow ? " · this week" : ""}</div>
+                </div>
+                {arrow(1)}
+              </div>
+              {/* One un-keyed SwipePanes so the pane you're on is kept as ‹ › change the week */}
+              <SwipePanes panes={[scoresPane, tablePane]} />
+            </>);
+          })()}
 
           {showAllAccolades && (
             <LeagueAllAccoladesModal ranked={ranked} badges={badges}
@@ -2274,9 +2179,10 @@
           )}
 
           {clKoStarted && (
-            <Section icon="🏆" title="Champions League" onOpen={() => { window.scrollTo(0, 0); setTab("table", "ucl"); }} linkLabel="View full bracket">
-              <CLBracket matches={matches} onTeamClick={openTeamModal} homeMode />
-            </Section>
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ ...s.label, display: "flex", alignItems: "center", gap: 6 }}><span>🏆</span>Champions League</div>
+              <div style={s.card}><CLBracket matches={matches} onTeamClick={openTeamModal} homeMode /></div>
+            </div>
           )}
         </div>
       );
@@ -3933,7 +3839,7 @@
           <div style={{ height: 8 }} />
           {loading && !replay.on
             ? <div style={{ color: C.muted, textAlign: "center", padding: 40 }}>Loading fixtures…</div>
-            : tab === "home" ? <HomeTab group={group} matches={matches} ranked={ranked} badges={badges} weekWindow={weekWindow} matchPtsById={matchPtsById} hist={hist} outcomes={outcomes} anchorIso={anchorIso} setTab={navTo} openPlayerModal={openPlayerModal} openTeamModal={openTeamModal} openMatchModal={openMatchModal} familyRows={familyRows} openFamilyModal={openFamilyModal} onOpenSwitcher={openSwitcher} />
+            : tab === "home" ? <HomeTab group={group} matches={matches} ranked={ranked} badges={badges} weekWindow={weekWindow} matchPtsById={matchPtsById} hist={hist} weekMove={weekMove} outcomes={outcomes} anchorIso={anchorIso} setTab={navTo} openPlayerModal={openPlayerModal} openTeamModal={openTeamModal} openMatchModal={openMatchModal} familyRows={familyRows} openFamilyModal={openFamilyModal} onOpenSwitcher={openSwitcher} />
             : tab === "table" ? (<TabSwipe ids={leagueTabs.map(([id]) => id)} current={leagueView} onSelect={setLeagueView}>{
                 leagueView === "players" ? <SweepsTab ranked={ranked} badges={badges} hist={hist} weekMove={weekMove} outcomes={outcomes} displayRanks={displayRanks} onOpenPlayer={openPlayerModal} />
                 : leagueView === "teams" ? <TeamsLeagueTab matches={matches} ranked={ranked} anchorIso={anchorIso} onTeamClick={openTeamModal} comp={leaguesComp} setComp={setLeaguesComp} />
@@ -3942,7 +3848,6 @@
                 : <LeaguesTab matches={matches} tables={tables} outcomes={outcomes} onTeamClick={openTeamModal} comp={leaguesComp} setComp={setLeaguesComp} />
               }</TabSwipe>)
             : tab === "scores" ? <ScoresTab matches={scoresMatches} matchPtsById={matchPtsById} anchorIso={anchorIso} onTeamClick={openTeamModal} onMatchClick={openMatchModal} />
-            : tab === "gameweek" ? <GameweekTab key={group ? group.code : "g"} group={group} matches={matches} ranked={ranked} matchPtsById={matchPtsById} anchorIso={anchorIso} onTeamClick={openTeamModal} onMatchClick={openMatchModal} onOpenRace={() => navTo("race")} />
             : tab === "race" ? <RaceTab ranked={ranked} matches={matches} anchorIso={anchorIso} replayOn={replay.on} />
             : null}
 
