@@ -426,6 +426,11 @@
       const p2 = (n) => String(n).padStart(2, "0");
       return d > 0 ? `${d}d ${hh}h ${p2(mm)}m` : hh > 0 ? `${hh}h ${p2(mm)}m ${p2(ss)}s` : `${mm}m ${p2(ss)}s`;
     }
+    // Compact "+N" pill beside an owner's name (as in the CL edition's rows).
+    function PtsPill({ v, big = false }) {
+      if (!(v > 0)) return null;
+      return <span style={{ flexShrink: 0, background: C.posBg, color: C.accent, border: `1px solid ${C.accent}55`, borderRadius: 999, padding: big ? "1px 8px" : "0 6px", fontSize: big ? 11 : 10, fontWeight: 900, lineHeight: big ? 1.5 : "16px", fontVariantNumeric: "tabular-nums" }}>+{v}{big ? (v === 1 ? " pt" : " pts") : ""}</span>;
+    }
     function KickoffCountdown({ iso }) {
       const [now, setNow] = useState(Date.now());
       useEffect(() => { const tm = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(tm); }, []);
@@ -1484,7 +1489,7 @@
             <div style={{ minWidth: 0, textAlign: right ? "right" : "left" }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: owner ? C.text : C.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{owner ? owner.name : "Unassigned"}</div>
               <div style={{ fontSize: 11, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{clubName}{clubTag(t.id, m)}</div>
-              {earned > 0 && <div style={{ fontSize: 10, fontWeight: 800, color: C.accent, marginTop: 2 }}>+{earned} pts</div>}
+              {earned > 0 && <div style={{ marginTop: 4 }}><PtsPill v={earned} big /></div>}
             </div>
           </div>
         );
@@ -1659,20 +1664,24 @@
             style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, cursor: teamClick && known ? "pointer" : "default", minWidth: 0, flexDirection: right ? "row-reverse" : "row" }}>
             <Crest teamId={t.id} size={26} />
             <div style={{ minWidth: 0, textAlign: right ? "right" : "left" }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: o ? C.text : C.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o ? o.name : "Unassigned"}</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flexDirection: right ? "row-reverse" : "row" }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: o ? C.text : C.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o ? o.name : "Unassigned"}</span>
+                <PtsPill v={earned} />
+              </div>
               <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{clubName}{clubTag(t.id, m)}</div>
-              {earned > 0 && <div style={{ fontSize: 10, fontWeight: 800, color: C.accent, marginTop: 1 }}>+{earned}pts</div>}
             </div>
           </div>
         );
       };
       return (
         <div className={onMatchClick ? "player-card" : undefined} onClick={onMatchClick ? () => onMatchClick(m.id) : undefined}
-          style={{ padding: "10px 14px", borderBottom: isLast ? "none" : `1px solid ${C.border}`, cursor: onMatchClick ? "pointer" : "default" }}>
-          {banners && (
+          style={{ padding: "10px 14px", borderBottom: isLast ? "none" : `1px solid ${C.border}`, boxShadow: banners && banner && fin ? `inset 3px 0 0 ${C.gold}` : "none", cursor: onMatchClick ? "pointer" : "default" }}>
+          {/* Header (competition · banner · date) — none on live rows: the red
+              score + LIVE tag already say it, same as the CL edition */}
+          {banners && !live && (
             <div style={{ display: "flex", alignItems: "center", marginBottom: 7 }}>
               <span style={{ fontSize: 9, color: live ? C.red : C.dim, fontWeight: 700, letterSpacing: "0.08em", flex: 1, textTransform: "uppercase" }}>
-                {live ? "⚡ LIVE" : compLabel(m.competition ? m.competition.code : "")}
+                {compLabel(m.competition ? m.competition.code : "")}
               </span>
               <span style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 3 }}>
                 {banner && fin && <><span style={{ fontSize: 11, lineHeight: 1 }}>{banner.icon}</span><span style={{ fontSize: 8, fontWeight: 900, color: C.gold, letterSpacing: "0.05em" }}>{banner.label}</span></>}
@@ -1682,12 +1691,15 @@
           )}
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <Side t={m.homeTeam} earned={pts ? pts.home : 0} />
-            <div style={{ textAlign: "center", flexShrink: 0, minWidth: 44 }}>
+            <div style={{ textAlign: "center", flexShrink: 0, minWidth: 70 }}>
               {fin || live
-                ? <span style={{ fontSize: 15, fontWeight: 800, color: live ? C.red : C.text, letterSpacing: 1 }}>{hs}–{as_}</span>
+                ? <>
+                    <span style={{ fontSize: 15, fontWeight: 800, color: live ? C.red : C.text, letterSpacing: 1 }}>{hs}–{as_}</span>
+                    {live && <div style={{ fontSize: 9, fontWeight: 800, color: C.red, marginTop: 2 }}>⚡ LIVE</div>}
+                  </>
                 : <div>
                     <div style={{ fontSize: 11, color: C.muted, fontWeight: 700 }}>vs</div>
-                    <div style={{ fontSize: 10, color: C.muted, marginTop: 2 }}>{fmtDay(m.utcDate)} {fmtTime(m.utcDate)}</div>
+                    <div style={{ fontSize: 10, marginTop: 2 }}><KickoffCountdown iso={m.utcDate} /></div>
                   </div>}
             </div>
             <Side t={m.awayTeam} right earned={pts ? pts.away : 0} />
