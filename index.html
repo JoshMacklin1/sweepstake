@@ -336,7 +336,7 @@
   });
 </script>
 
-<script src="scoring.js?v=21"></script>
+<script src="scoring.js?v=22"></script>
 <!-- scoring.js defines PLAYERS, POT, PTS_INC, scorePlayers, deriveStages, etc.
      as classic-script globals (see scoring.js header comment for why it's a
      classic script and not type="module"). The Babel script below depends on
@@ -345,6 +345,11 @@
      order, exactly like an inline script would. -->
 
 <script type="text/babel">
+// The app's clock for anything compared with match times: normally the real
+// time; while the World Cup replay slider is in use it IS the slider date
+// (scoring.js sweepNow / SWEEP_CLOCK). Timers, animations and polling keep
+// using the real Date.now().
+const appNow = () => (typeof sweepNow === "function" ? sweepNow() : Date.now());
 // ─────────────────────────────────────────────────────────────────────────────
 function Sparkline({ data, width = 90, height = 28, color = C.accent }) {
   if (!data || data.length < 2) {
@@ -457,10 +462,13 @@ const { useState, useEffect, useCallback } = React;
 function flagHandlers(code, size) {
   const onFail = (e) => {
     if (e.target.dataset.retried) {
-      const span = document.createElement("span");
-      span.textContent = code;
-      span.style.cssText = `display:inline-block;font-size:${size*0.5}px;font-weight:700;color:${C.muted};background:${C.border};border-radius:2px;padding:1px 3px;line-height:${size}px;`;
-      e.target.replaceWith(span);
+      // Swap in a small code badge IMAGE rather than replacing the <img> node:
+      // React owns that node, and replacing it made React's next re-render of
+      // the list throw (removeChild) and blank the whole app.
+      if (e.target.dataset.fallback) return;
+      e.target.dataset.fallback = "1";
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40"><rect width="60" height="40" rx="4" fill="${C.border}"/><text x="30" y="26" font-family="sans-serif" font-size="16" font-weight="700" fill="${C.muted}" text-anchor="middle">${String(code || "").slice(0, 4)}</text></svg>`;
+      e.target.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
       return;
     }
     e.target.dataset.retried = "1";
@@ -635,7 +643,7 @@ function defaultMatchDay(days, today) {
 function DayPicker({ days, selected, onSelect, focus = null, focusLabel = "Next" }) {
   const scrollRef = React.useRef(null);
   const selectedKey = dayKey(selected);
-  const today = new Date();
+  const today = new Date(appNow());
   const [atStart, setAtStart] = React.useState(true);
   const [atEnd, setAtEnd] = React.useState(true);
 
@@ -810,7 +818,7 @@ function MatchCard({ m, ranked, upcoming = [], pts, onPlayerClick, onTeamClick, 
   // Kicked off but the feed hasn't flipped it to IN_PLAY (or is failing) — treat
   // as live for the label/indicator. Show the real score whenever the feed has
   // one (its status often lags the scoreline); only say "awaiting" when it doesn't.
-  const kickedOff = scheduled && new Date(m.utcDate).getTime() <= Date.now();
+  const kickedOff = scheduled && new Date(m.utcDate).getTime() <= appNow();
   const hasScore = m.score?.fullTime?.home != null && m.score?.fullTime?.away != null;
   const broadcast = getBroadcast(h, a);
   const hOwner = ownerOf(h, ranked);
@@ -2487,7 +2495,7 @@ function TeamsLeagueTab({ matches, onTeamClick }) {
 
   // 24h-ago ordering for the position-change pill — baseline excludes matches
   // that kicked off in the last 24h, mirroring compute24hRankChange for players.
-  const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+  const cutoffMs = appNow() - 24 * 60 * 60 * 1000;
   const rank24hAgoByTla = {};
   rankTeams(matches.filter(m => new Date(m.utcDate).getTime() <= cutoffMs))
     .forEach((r, i) => { rank24hAgoByTla[r.tla] = i; });
@@ -3797,7 +3805,7 @@ function MatchFocusCard({ matches, ranked, matchPtsById = {}, onMatchClick }) {
   // flip a match to IN_PLAY at kickoff — without it the banner silently skips a
   // match that has clearly started and counts down to the next one instead.
   // Mirrors the Scores tab's live rule so the two stay consistent.
-  const nowMs = Date.now();
+  const nowMs = appNow();
   const koPassed = (m) => new Date(m.utcDate).getTime() <= nowMs;
   const isLiveM  = (m) => m.status === "IN_PLAY" || m.status === "PAUSED" ||
     ((m.status === "SCHEDULED" || m.status === "TIMED") && koPassed(m));
@@ -3866,7 +3874,7 @@ function MatchFocusCard({ matches, ranked, matchPtsById = {}, onMatchClick }) {
   useEffect(() => {
     if (isLive || !nextBatch[0]) { setCountdown(""); return; }
     const tick = () => {
-      const diff = new Date(nextBatch[0].utcDate) - new Date();
+      const diff = new Date(nextBatch[0].utcDate) - new Date(appNow());
       if (diff <= 0) { setCountdown(""); return; }
       const hh = Math.floor(diff / 3600000);
       const mm = Math.floor((diff % 3600000) / 60000);
@@ -3893,7 +3901,7 @@ function MatchFocusCard({ matches, ranked, matchPtsById = {}, onMatchClick }) {
     // status to IN_PLAY yet (it often lags). A kicked-off match with no score yet
     // is still live — it just shows "awaiting score".
     const mHasScore = m.score?.fullTime?.home != null && m.score?.fullTime?.away != null;
-    const mKicked   = (m.status === "SCHEDULED" || m.status === "TIMED") && new Date(m.utcDate).getTime() <= Date.now();
+    const mKicked   = (m.status === "SCHEDULED" || m.status === "TIMED") && new Date(m.utcDate).getTime() <= appNow();
     return (
       <div key={m.id} style={{ flex:"0 0 100%", display:"flex", alignItems:"center" }}>
         <div style={{ flex:1, display:"flex", alignItems:"center", gap:6 }}>
@@ -4346,8 +4354,8 @@ function SweepScore({ m, pts, big = false }) {
 }
 
 function KickoffCountdown({ iso }) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const [now, setNow] = useState(appNow());
+  useEffect(() => { const t = setInterval(() => setNow(appNow()), 1000); return () => clearInterval(t); }, []);
   return <span style={{ color: C.accent, fontWeight: 800, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtCountdown(new Date(iso).getTime() - now)}</span>;
 }
 
@@ -4434,11 +4442,11 @@ function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, mat
   // "Last 24 hours" everywhere on this tab, not calendar "yesterday" — same
   // rolling window rank24hChange/rank24hPtsChange already use, so every
   // section on the page is answering the same question consistently.
-  const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+  const cutoffMs = appNow() - 24 * 60 * 60 * 1000;
   // Live games first (feed says IN_PLAY/PAUSED, or kick-off has passed and the
   // feed hasn't caught up — same rule as the match card up top), then the
   // last 24h of results, newest first.
-  const nowMs = Date.now();
+  const nowMs = appNow();
   const isLiveHome = (m) => m.status === "IN_PLAY" || m.status === "PAUSED" ||
     ((m.status === "SCHEDULED" || m.status === "TIMED") && new Date(m.utcDate).getTime() <= nowMs && m.homeTeam?.tla && m.awayTeam?.tla);
   const liveNow = matches.filter(isLiveHome).sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
@@ -6634,8 +6642,9 @@ function applySimCheckpoint(matches, checkpoint) {
 // ─────────────────────────────────────────────────────────────────────────────
 // REPLAY (World Cup over) — wcReplayView(matches, T): results up to T; later
 // games back to unplayed; a knockout tie's teams show TBD until the previous
-// round has finished (so nothing is spoilt); every kickoff shifted so T reads
-// as "now" (countdowns, "last 24h", live detection all behave). WcReplayBar is
+// round has finished (so nothing is spoilt). Dates stay real: while replaying,
+// the app clock (SWEEP_CLOCK → appNow) is set to T, so countdowns, "last 24h"
+// and live detection all behave as they did on that day. WcReplayBar is
 // the banner + slider shown on every tab once the final has been played.
 // ─────────────────────────────────────────────────────────────────────────────
 const WC_STAGE_SEQ = ["GROUP_STAGE", "LAST_32", "LAST_16", "QUARTER_FINALS", "SEMI_FINALS", "THIRD_PLACE", "FINAL"];
@@ -6643,7 +6652,6 @@ function wcReplayView(ms, T) {
   const lastOf = {};
   ms.forEach(m => { const st = (m.stage || "").toUpperCase(), t = Date.parse(m.utcDate); if (!(st in lastOf) || t > lastOf[st]) lastOf[st] = t; });
   const prevStage = (st) => { if (st === "FINAL" || st === "THIRD_PLACE") return "SEMI_FINALS"; const i = WC_STAGE_SEQ.indexOf(st); return i > 0 ? WC_STAGE_SEQ[i - 1] : null; };
-  const shift = Date.now() - T;
   return ms.map(m => {
     const t = Date.parse(m.utcDate), st = (m.stage || "").toUpperCase();
     let out = m;
@@ -6653,7 +6661,7 @@ function wcReplayView(ms, T) {
       out = { ...m, status: "TIMED", score: { ...(m.score || {}), winner: null, duration: null, fullTime: { home: null, away: null }, halfTime: { home: null, away: null }, penalties: null },
         ...(tbd ? { homeTeam: { id: null, tla: null, name: "TBD" }, awayTeam: { id: null, tla: null, name: "TBD" } } : {}) };
     }
-    return { ...out, utcDate: new Date(t + shift).toISOString() };
+    return out; // real dates — the app clock (appNow) is moved to T instead
   });
 }
 
@@ -6699,6 +6707,9 @@ function App({ onSwitchGroup, onQuickSwitchGroup, groupKey, isAdmin = false, ini
   // final picture. `matches` (used everywhere below) is the replay view.
   const [replayT, setReplayT] = useState(null);
   const wcOver = matchesRaw.some(m => (m.stage || "").toUpperCase() === "FINAL" && m.status === "FINISHED");
+  // Move the app clock to the slider date while replaying (set during render so
+  // everything computed below in this pass already sees it).
+  window.SWEEP_CLOCK = (replayT != null && wcOver) ? replayT : null;
   const matches = React.useMemo(
     () => (replayT != null && wcOver ? wcReplayView(matchesRaw, replayT) : matchesRaw),
     [matchesRaw, replayT, wcOver]);
@@ -7191,7 +7202,7 @@ function App({ onSwitchGroup, onQuickSwitchGroup, groupKey, isAdmin = false, ini
     }).sort((a, b) => b.total - a.total);
   })();
   const live     = matches.filter(m => m.status === "IN_PLAY" || m.status === "PAUSED" ||
-    ((m.status === "SCHEDULED" || m.status === "TIMED") && new Date() > new Date(m.utcDate)));
+    ((m.status === "SCHEDULED" || m.status === "TIMED") && new Date(appNow()) > new Date(m.utcDate)));
   const upcoming = matches.filter(m => m.status === "SCHEDULED" || m.status === "TIMED");
   const matchPtsById = React.useMemo(
     () => (typeof deriveMatchPts === "function" ? deriveMatchPts(matches) : {}),
@@ -7202,7 +7213,7 @@ function App({ onSwitchGroup, onQuickSwitchGroup, groupKey, isAdmin = false, ini
   // matches, so browsing reveals "no matches" days rather than skipping them.
   // Only days that HAVE matches — no scrolling/swiping through empty days.
   const scoreDays = React.useMemo(() => matchDaysOf(matches), [matches]);
-  const today = new Date(); today.setHours(0,0,0,0);
+  const today = new Date(appNow()); today.setHours(0,0,0,0);
   // The day to open on AND highlight: a live game's day, else today if it has
   // games, else the next match day (else, season over, the last one).
   const liveScoreMatch = matches.find(m => m.status === "IN_PLAY" || m.status === "PAUSED");
