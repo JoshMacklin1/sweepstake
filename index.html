@@ -4273,12 +4273,17 @@ function WorldGlobe({ ranked, onTeamClick }) {
   };
   const onUp = (e) => {
     const s = st.current; const d = s.drag; s.drag = null; s.idleFrom = performance.now();
-    if (d && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6) {
-      s.vel = 0;
-      const r = e.currentTarget.getBoundingClientRect();
-      const hit = e.currentTarget._hit && e.currentTarget._hit(e.clientX - r.left, e.clientY - r.top);
-      if (hit && onTeamClick) onTeamClick(hit.code);
-    }
+    s.tapped = !!(d && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6);
+    if (s.tapped) s.vel = 0;
+  };
+  // Open the team card on the CLICK, not on pointer-up: opening on pointer-up
+  // put the card's backdrop under the finger, and the browser's follow-up
+  // click then landed on it and closed the card straight away.
+  const onTap = (e) => {
+    const s = st.current; if (!s.tapped) return; s.tapped = false;
+    const r = e.currentTarget.getBoundingClientRect();
+    const hit = e.currentTarget._hit && e.currentTarget._hit(e.clientX - r.left, e.clientY - r.top);
+    if (hit && onTeamClick) onTeamClick(hit.code);
   };
 
   if (failed || !list.length) return null;
@@ -4288,7 +4293,7 @@ function WorldGlobe({ ranked, onTeamClick }) {
       <div style={{ ...s.label, display: "flex", alignItems: "center", gap: 6 }}><span>🌍</span>World Cup Globe</div>
       <div ref={wrapRef} style={{ ...s.card, padding: "12px 10px 10px", display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 0 }}>
         {world
-          ? <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { st.current.drag = null; }}
+          ? <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onClick={onTap} onPointerCancel={() => { st.current.drag = null; st.current.tapped = false; }}
               aria-label="Spinning globe of World Cup nations" style={{ touchAction: "pan-y", cursor: "grab", display: "block" }} />
           : <div style={{ height: 300, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: C.muted }}>Loading the globe…</div>}
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center", fontSize: 11, color: C.dim, marginTop: 8 }}>
