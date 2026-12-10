@@ -4263,6 +4263,13 @@ function WorldGlobe({ ranked, onTeamClick }) {
     const io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([en]) => { st.current.visible = en.isIntersecting; }) : null;
     if (io) io.observe(cv);
     window.addEventListener("resize", resize);
+    // Trackpad pinch (and Ctrl+scroll) zooms; a plain scroll still scrolls the page.
+    const onWheel = (ev) => {
+      if (!ev.ctrlKey) return;
+      ev.preventDefault();
+      setK(st.current.k * Math.exp(-ev.deltaY * 0.01)); st.current.anim = null;
+    };
+    cv.addEventListener("wheel", onWheel, { passive: false });
     // Tap → the nation whose shape was tapped (UK: England or Scotland, by
     // which is nearer the tap)
     cv._hit = (px, py) => {
@@ -4273,7 +4280,7 @@ function WorldGlobe({ ranked, onTeamClick }) {
       const xs = byIso[f.id];
       return xs.length === 1 ? xs[0] : xs.reduce((a, b) => (d3.geoDistance(ll, [GLOBE_POS[b.code][1], GLOBE_POS[b.code][0]]) < d3.geoDistance(ll, [GLOBE_POS[a.code][1], GLOBE_POS[a.code][0]]) ? b : a));
     };
-    return () => { cancelAnimationFrame(raf); if (io) io.disconnect(); window.removeEventListener("resize", resize); };
+    return () => { cancelAnimationFrame(raf); if (io) io.disconnect(); window.removeEventListener("resize", resize); cv.removeEventListener("wheel", onWheel); };
   }, [world, byIso]);
 
   const flyTo = (rot1, k1, done) => {
@@ -4282,20 +4289,39 @@ function WorldGlobe({ ranked, onTeamClick }) {
     let dl = rot1[0] - s.rot[0]; dl = ((dl + 540) % 360) - 180;
     s.vel = 0; s.anim = { t0: performance.now(), ms: 700, r0: [s.rot[0], s.rot[1]], r1: [s.rot[0] + dl, rot1[1]], k0: s.k, k1, done };
   };
-  const zoomOut = () => { setZoomed(false); flyTo([st.current.rot[0], -22], 1); st.current.idleFrom = performance.now(); };
+  const zoomOut = () => { setZoomed(false); st.current.zoomedFlag = false; flyTo([st.current.rot[0], -22], 1); st.current.idleFrom = performance.now(); };
 
+  // Zoom level 1 (whole globe) … 6; keeps the "Zoom out" button in sync.
+  const setK = (k) => {
+    const s = st.current; s.k = Math.max(1, Math.min(6, k));
+    const z = s.k > 1.05; if (z !== s.zoomedFlag) { s.zoomedFlag = z; setZoomed(z); }
+  };
+  // Pinch to zoom: two pointers on the canvas scale with their distance.
+  const pinchDist = () => { const p = Object.values(st.current.ptrs || {}); return p.length >= 2 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0; };
   const onDown = (e) => {
-    const s = st.current; s.drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; s.vel = 0; s.anim = null;
+    const s = st.current; s.ptrs = s.ptrs || {}; s.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {}
+    s.vel = 0; s.anim = null;
+    if (Object.keys(s.ptrs).length >= 2) { s.pinch = { d0: pinchDist() || 1, k0: s.k }; s.drag = null; s.tapped = false; return; }
+    s.drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
   };
   const onMove = (e) => {
-    const s = st.current; if (!s.drag) return;
+    const s = st.current;
+    if (s.ptrs && s.ptrs[e.pointerId]) s.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (s.pinch) { const d = pinchDist(); if (d) setK(s.pinch.k0 * d / s.pinch.d0); return; }
+    if (!s.drag) return;
     const dx = e.clientX - s.drag.x, dy = e.clientY - s.drag.y, sens = 0.4 / s.k;
     s.rot[0] += dx * sens; s.rot[1] = Math.max(-70, Math.min(70, s.rot[1] - dy * sens));
     s.vel = dx * sens; s.drag.x = e.clientX; s.drag.y = e.clientY;
   };
   const onUp = (e) => {
-    const s = st.current; const d = s.drag; s.drag = null; s.idleFrom = performance.now();
+    const s = st.current;
+    if (s.ptrs) delete s.ptrs[e.pointerId];
+    if (s.pinch) { // a pinch never counts as a tap; lifting one finger ends it
+      if (Object.keys(s.ptrs || {}).length < 2) s.pinch = null;
+      s.drag = null; s.tapped = false; s.idleFrom = performance.now(); return;
+    }
+    const d = s.drag; s.drag = null; s.idleFrom = performance.now();
     s.tapped = !!(d && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6);
     if (s.tapped) s.vel = 0;
   };
@@ -4308,8 +4334,8 @@ function WorldGlobe({ ranked, onTeamClick }) {
     const hit = e.currentTarget._hit && e.currentTarget._hit(e.clientX - r.left, e.clientY - r.top);
     if (!hit) return;
     const [lat, lon] = GLOBE_POS[hit.code];
-    setZoomed(true);
-    flyTo([-lon, -lat], 2.6, () => { if (onTeamClick) onTeamClick(hit.code); });
+    setZoomed(true); st.current.zoomedFlag = true;
+    flyTo([-lon, -lat], Math.max(2.6, st.current.k), () => { if (onTeamClick) onTeamClick(hit.code); });
   };
 
   if (failed || !list.length) return null;
@@ -4319,7 +4345,7 @@ function WorldGlobe({ ranked, onTeamClick }) {
       <div style={{ ...s.label, display: "flex", alignItems: "center", gap: 6 }}><span>🌍</span>World Cup Globe</div>
       <div ref={wrapRef} style={{ ...s.card, padding: "12px 10px 10px", display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 0, position: "relative" }}>
         {world
-          ? <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onClick={onTap} onPointerCancel={() => { st.current.drag = null; st.current.tapped = false; }}
+          ? <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onClick={onTap} onPointerCancel={(e) => { const s = st.current; s.drag = null; s.tapped = false; s.pinch = null; if (s.ptrs) delete s.ptrs[e.pointerId]; }}
               aria-label="Spinning globe of World Cup nations" style={{ touchAction: "pan-y", cursor: "grab", display: "block" }} />
           : <div style={{ height: 300, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: C.muted }}>Loading the globe…</div>}
         {zoomed && <button onClick={zoomOut} style={{ position: "absolute", top: 10, right: 10, background: "rgba(13,31,18,0.85)", border: `1px solid ${C.border}`, color: C.text, borderRadius: 14, fontSize: 11, fontWeight: 700, padding: "4px 10px", cursor: "pointer" }}>↺ Zoom out</button>}
