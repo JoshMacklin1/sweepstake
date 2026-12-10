@@ -94,14 +94,18 @@
     @media (min-width: 768px) {
       /* Overlays align to the content column (right of the 260px sidebar) so
          they read as part of the app, not floating over the whole viewport. */
-      .detail-backdrop { align-items: center; left: 260px; right: auto; width: min(760px, calc(100vw - 260px)); }
+      /* Desktop: the 260px sidebar + 760px content (1020px) sit centred, like the
+         CL edition; --sb-left is the gap either side (0 on narrower windows). */
+      :root { --sb-left: max(0px, calc((100vw - 1020px) / 2)); }
+      .swipe-hint { display: none !important; } /* nothing to swipe with a mouse — click the titles */
+      .detail-backdrop { align-items: center; left: calc(var(--sb-left) + 260px); right: auto; width: min(760px, calc(100vw - 260px)); }
       /* Watch the Race: fills the content column, not the whole screen */
-      .race-modal { left: 260px !important; right: auto !important; width: min(760px, calc(100vw - 260px)) !important; }
+      .race-modal { left: calc(var(--sb-left) + 260px) !important; right: auto !important; width: min(760px, calc(100vw - 260px)) !important; }
       .detail-sheet { max-width: 520px; max-height: 80vh; border-radius: 16px; }
       .sheet-handle { display: none; }
       .day-nav-arrow { display: flex; }
-      .info-backdrop { left: 260px; right: auto; width: min(760px, calc(100vw - 260px)); }
-      .notif-panel { left: 260px; right: auto; width: min(760px, calc(100vw - 260px)); margin: 0 auto; border-radius: 0 0 16px 16px; }
+      .info-backdrop { left: calc(var(--sb-left) + 260px); right: auto; width: min(760px, calc(100vw - 260px)); }
+      .notif-panel { left: calc(var(--sb-left) + 260px); right: auto; width: min(760px, calc(100vw - 260px)); margin: 0 auto; border-radius: 0 0 16px 16px; }
     }
   </style>
 </head>
@@ -3239,7 +3243,7 @@
       // stray phone-width screen floating in the middle.
       if (isDesktop) {
         return (
-          <div onClick={onClose} style={{ position: "fixed", top: 0, bottom: 0, left: 260, width: "min(760px, calc(100vw - 260px))", zIndex: 50, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)", display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "18px 24px", boxSizing: "border-box" }}>
+          <div onClick={onClose} style={{ position: "fixed", top: 0, bottom: 0, left: "calc(var(--sb-left, 0px) + 260px)", width: "min(760px, calc(100vw - 260px))", zIndex: 50, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)", display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "18px 24px", boxSizing: "border-box" }}>
             <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, maxHeight: "76vh", display: "flex", flexDirection: "column", background: C.bg, border: `1px solid ${C.border}`, borderRadius: 16, overflow: "hidden", boxShadow: "0 24px 64px rgba(0,0,0,0.55)" }}>
               {headerRow}
               {resultsBody}
@@ -3666,10 +3670,10 @@
       useEffect(() => {
         const root = document.getElementById("root");
         if (!root) return;
-        // Desktop: WC-style left-aligned rail + content (sidebar flush to the
-        // viewport's left edge). Mobile: the default 480px centred column.
+        // Desktop: sidebar rail + content as one 1020px block, centred like the
+        // CL edition (overlays offset by --sb-left). Mobile: 480px centred column.
         root.style.maxWidth = isDesktop ? "1020px" : "480px";
-        root.style.margin = isDesktop ? "0" : "0 auto";
+        root.style.margin = "0 auto";
         return () => { root.style.maxWidth = "480px"; root.style.margin = "0 auto"; };
       }, [isDesktop]);
 
