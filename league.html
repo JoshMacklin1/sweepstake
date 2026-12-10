@@ -2562,14 +2562,18 @@
                     <tr onClick={onTeamClick && known ? () => onTeamClick(r.teamId) : undefined}
                       style={{ borderTop: `1px solid ${C.border}`, cursor: onTeamClick && known ? "pointer" : "default" }}>
                       <td style={{ ...td, textAlign: "left", color: C.muted, width: 20, fontSize: 14 }}>{i + 1}</td>
-                      <td style={{ ...td, textAlign: "left" }}>
-                        {/* Player-first: the owner IS the row; the club is context */}
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
+                      <td style={{ ...td, textAlign: "left", maxWidth: 0, width: "100%" }}>
+                        {/* Player-first, stacked like the CL edition's table: owner on top (— if
+                            unowned), club (pot) underneath — both stay on one line */}
+                        <span style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
                           <Crest teamId={r.teamId} size={24} />
-                          {own
-                            ? <span><span style={{ fontWeight: 700, fontSize: 14 }}>{own}</span> <span style={{ fontSize: 12, color: C.muted }}>{teamName(r.teamId)}{tag(r.teamId)}</span></span>
-                            : <span style={{ fontSize: 13, color: C.muted }}>{teamName(r.teamId)}{tag(r.teamId)}</span>}
-                          {o && o.comp === comp && outcomeChip(o.outcome)}
+                          <span style={{ minWidth: 0, flex: 1 }}>
+                            <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                              <span style={{ fontSize: 14, fontWeight: 700, color: own ? C.text : C.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{own || "—"}</span>
+                              {o && o.comp === comp && outcomeChip(o.outcome)}
+                            </span>
+                            <span style={{ display: "block", fontSize: 12, color: C.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{teamName(r.teamId)}{tag(r.teamId)}</span>
+                          </span>
                         </span>
                       </td>
                       <td style={td}>{r.played}</td>
