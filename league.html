@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sweepstaker Top 5 — 2026/27</title>
+  <title>Sweepstaker — Top 5 Leagues 2026/27</title>
   <meta name="mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
@@ -15,12 +15,12 @@
   <!-- Link preview when the invite is shared into WhatsApp / Messages etc. -->
   <meta property="og:type" content="website"/>
   <meta property="og:site_name" content="Sweepstaker"/>
-  <meta property="og:title" content="Sweepstaker Top 5"/>
+  <meta property="og:title" content="Sweepstaker"/>
   <meta property="og:description" content="Join the football sweepstake — draft teams and go head-to-head with your mates."/>
   <meta property="og:image" content="https://joshmacklin1.github.io/sweepstake/league-og.png"/>
   <meta property="og:url" content="https://joshmacklin1.github.io/sweepstake/league.html"/>
   <meta name="twitter:card" content="summary_large_image"/>
-  <meta name="twitter:title" content="Sweepstaker Top 5"/>
+  <meta name="twitter:title" content="Sweepstaker"/>
   <meta name="twitter:description" content="Join the football sweepstake — draft teams and go head-to-head with your mates."/>
   <meta name="twitter:image" content="https://joshmacklin1.github.io/sweepstake/league-og.png"/>
   <script>
@@ -181,6 +181,9 @@
     const CL_ED = typeof lgIsCLEdition === "function" && lgIsCLEdition();
     const LSP = CL_ED ? "ucl_" : "";
     const EDITION_LABEL = CL_ED ? "Champions League" : "Top 5";
+    // Branding: this is the original "Sweepstaker" (the World Cup and Champions
+    // League apps are the "Editions"); "Top 5 Leagues" is a small subtitle.
+    const EDITION_SUB = CL_ED ? "Champions League Edition" : "Top 5 Leagues";
     const GW_WORD = CL_ED ? "Matchday" : "Gameweek";
     const POT_WORD = CL_ED ? "Tier" : "Pot";
     const POT_LETTER = CL_ED ? "T" : "P";
@@ -3185,8 +3188,8 @@
           <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "0 8px 16px" }}>
             <img src={LOGO_SRC} alt="Sweepstaker" style={{ width: 42, height: 42, flexShrink: 0 }} />
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.15 }}>Sweepstaker <span style={{ color: C.accent }}>{EDITION_LABEL}</span></div>
-              {group && group.label && <div onClick={onOpenSwitcher} role="button" title="Switch league" style={{ fontSize: 11.5, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" }}>{group.label} ▾</div>}
+              <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.15 }}>Sweepstaker</div>
+              <div style={{ fontSize: 11, color: C.muted, fontWeight: 600, letterSpacing: "0.04em", marginTop: 1 }}>{EDITION_SUB}</div>{group && group.label && <div onClick={onOpenSwitcher} role="button" title="Switch league" style={{ fontSize: 11.5, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" }}>{group.label} ▾</div>}
             </div>
           </div>
           <div onClick={onOpenSearch} role="button" style={{
@@ -3483,7 +3486,7 @@
     // Edition picker — Top 5 / Champions League / World Cup. Same groups in
     // all three; each edition keeps its own leagues & squads.
     const EDITIONS = [
-      { id: "top5", label: "Top 5",           href: "league.html" },
+      { id: "top5", label: "Original",        href: "league.html" },
       { id: "cl",   label: "Champions League", href: "cl.html" },
       { id: "wc",   label: "World Cup",        href: "index.html" },
     ];
@@ -4054,8 +4057,8 @@
       return (
         <div style={{ padding: "64px 24px 40px", textAlign: "center", maxWidth: 480, margin: "0 auto" }}>
           <img src={LOGO_SRC} alt="Sweepstaker" style={{ width: 72, height: 72, display: "block", margin: "0 auto 14px" }} />
-          <div style={{ fontSize: 26, fontWeight: 800, marginBottom: 4 }}>Sweepstaker <span style={{ color: C.accent }}>{EDITION_LABEL}</span></div>
-          {children}
+          <div style={{ fontSize: 26, fontWeight: 800, marginBottom: 4 }}>Sweepstaker</div>
+          <div style={{ fontSize: 11, color: C.muted, fontWeight: 600, letterSpacing: "0.04em", marginTop: 1 }}>{EDITION_SUB}</div>{children}
         </div>
       );
     }
@@ -4706,8 +4709,8 @@
       const shell = (children) => (
         <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", padding: "40px 24px", textAlign: "center", maxWidth: 480, margin: "0 auto" }}>
           <img src={LOGO_SRC} alt="Sweepstaker" style={{ width: 72, height: 72, display: "block", margin: "0 auto 14px" }} />
-          <div style={{ fontSize: 26, fontWeight: 800, marginBottom: 4 }}>Sweepstaker <span style={{ color: C.accent }}>{EDITION_LABEL}</span></div>
-          <EditionPills style={{ margin: "8px 0 4px" }} />
+          <div style={{ fontSize: 26, fontWeight: 800, marginBottom: 4 }}>Sweepstaker</div>
+          <div style={{ fontSize: 11, color: C.muted, fontWeight: 600, letterSpacing: "0.04em", marginTop: 1 }}>{EDITION_SUB}</div><EditionPills style={{ margin: "8px 0 4px" }} />
           {children}
         </div>
       );
@@ -4794,8 +4797,8 @@
         <div style={{ minHeight: "100vh", padding: "28px 18px 32px", maxWidth: 480, margin: "0 auto", boxSizing: "border-box" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "center", marginBottom: 20 }}>
             <img src={LOGO_SRC} alt="Sweepstaker" style={{ width: 40, height: 40, display: "block" }} />
-            <div style={{ fontSize: 22, fontWeight: 800 }}>Sweepstaker <span style={{ color: C.accent }}>{EDITION_LABEL}</span></div>
-          </div>
+            <div style={{ fontSize: 22, fontWeight: 800 }}>Sweepstaker</div>
+          <div style={{ fontSize: 11, color: C.muted, fontWeight: 600, letterSpacing: "0.04em", marginTop: 1 }}>{EDITION_SUB}</div></div>
           <EditionPills style={{ marginTop: -8, marginBottom: 18 }} />
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", padding: "0 4px 8px" }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: C.dim, letterSpacing: "0.08em", textTransform: "uppercase" }}>Your leagues · {leagueItems.length}</div>
