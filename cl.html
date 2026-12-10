@@ -12,6 +12,23 @@
     <link rel="apple-touch-icon" href="league-apple-touch.png"/>
     <link rel="manifest" href="league.webmanifest"/>
   <script>
+  // Owner mode — only the app's owner sees Simulate / Developer options in
+  // More. Open any edition once with ?owner=1 to switch it on for this
+  // device (?owner=0 switches it off); the flag is stored unprefixed
+  // (read before the CL edition's "cl_" key shim) so it covers every edition.
+  (function () {
+    try {
+      var m = location.search.match(/[?&]owner=([01])\b/);
+      if (m) {
+        if (m[1] === "1") localStorage.setItem("sweep_owner", "1"); else localStorage.removeItem("sweep_owner");
+        var u = new URL(location.href); u.searchParams.delete("owner");
+        history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+      }
+      window.SWEEP_OWNER = localStorage.getItem("sweep_owner") === "1";
+    } catch (e) { window.SWEEP_OWNER = false; }
+  })();
+  </script>
+  <script>
   // The Sweepstaker app lands here (CL Edition is the default). Mark this
   // session as "already landed" so league.html's launch redirect doesn't
   // bounce you back when you switch to Top 5 from the menu.
@@ -5204,17 +5221,18 @@ function MoreMenu({ devMode, onToggleDevMode, onTakeTour, onViewRules, onSwitchG
     }
   };
 
+  // Same three items in every edition; Simulate / Developer mode are owner-only
+  // (window.SWEEP_OWNER, set with ?owner=1) — "Stop simulating" always shows
+  // while a simulation is running so nobody can get stuck in one.
   const navItems = [
-    { label:"↻ Retake the tour", onClick:() => { onTakeTour(); onClose(); } },
     { label:"❓ Rules & Info",    onClick:() => { onViewRules(); onClose(); } },
     { label:"🔄 Switch group",    onClick:() => { onSwitchGroup(); onClose(); } },
-    ...(window.CL_SIMSTATE
-      ? [{ label:`⏹ Stop simulating ${SIM_SEASONS[window.CL_SIMSTATE.season].label}`, onClick:() => simStart(null) }]
-      : Object.keys(SIM_SEASONS).sort().reverse().map(se => ({ label:`🎬 Simulate ${SIM_SEASONS[se].label}`, onClick:() => simStart(se) }))),
-    { label:"🌍 World Cup Edition",  onClick:() => { window.location.href = "index.html"; } },
-    { label:"⚽ Sweepstaker Top 5",   onClick:() => { window.location.href = "league.html"; } },
-    { label:"🧭 All editions",       onClick:() => { window.location.href = "editions.html"; } },
+    { label:"🧭 Other editions", onClick:() => { window.location.href = "editions.html"; } },
   ];
+  const stopSim = window.CL_SIMSTATE ? [{ label:`⏹ Stop simulating ${SIM_SEASONS[window.CL_SIMSTATE.season].label}`, onClick:() => simStart(null) }] : [];
+  const ownerItems = window.CL_SIMSTATE ? stopSim
+    : Object.keys(SIM_SEASONS).sort().reverse().map(se => ({ label:`🎬 Simulate ${SIM_SEASONS[se].label}`, onClick:() => simStart(se) }));
+  const stuckItems = stopSim;
 
   const rowBase = { display:"flex", alignItems:"center", justifyContent:"space-between", padding:"14px 12px", borderBottom:`1px solid ${C.border}` };
 
@@ -5233,7 +5251,9 @@ function MoreMenu({ devMode, onToggleDevMode, onTakeTour, onViewRules, onSwitchG
           <button onClick={triggerClose} aria-label="Close" style={{ background:"transparent", border:"none", color:C.muted, fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
         <div style={{ flex:1, overflowY:"auto", padding:"4px 4px 28px" }}>
-          {navItems.map(item => (
+          {[...navItems, ...((window.SWEEP_OWNER || isAdmin) ? [{ section:"Owner" }, ...ownerItems] : stuckItems)].map(item => item.section ? (
+            <div key={"s" + item.section} style={{ fontSize:10, fontWeight:700, letterSpacing:"0.1em", textTransform:"uppercase", color:C.muted, padding:"16px 12px 4px" }}>{item.section}</div>
+          ) : (
             <button key={item.label} onClick={item.onClick} style={{ width:"100%", ...rowBase, background:"transparent", border:"none", cursor:"pointer", textAlign:"left" }}>
               <span style={{ fontSize:14, fontWeight:600, color:C.text }}>{item.label}</span>
               <span style={{ color:C.muted, fontSize:14 }}>›</span>
@@ -5248,7 +5268,7 @@ function MoreMenu({ devMode, onToggleDevMode, onTakeTour, onViewRules, onSwitchG
               <Toggle on={pushOn} onChange={togglePush} busy={pushBusy} />
             </div>
           )}
-          {isAdmin && (
+          {(isAdmin || window.SWEEP_OWNER) && (
             <div onClick={onToggleDevMode} style={{ ...rowBase, cursor:"pointer" }}>
               <span style={{ fontSize:14, fontWeight:600, color:C.text }}>🛠️ Developer mode</span>
               <Toggle on={devMode} onChange={onToggleDevMode} />
