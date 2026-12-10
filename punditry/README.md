@@ -53,6 +53,7 @@ past chats, so **this folder is the memory**. Read all of it before writing a ne
 - **Speculative revenge:** frame WC head-to-heads as gossip: "Could it be revenge for Henry's Norway knocking out
   Ben's Brazil in the summer? We can only speculate." Never repeat the same phrasing twice in one post: vary it (e.g. a deadpan "Henry hasn't mentioned it. He doesn't need to.").
 - **Short.** ~150–250 words; 3–4 sections is plenty. Cut weak sections ("Quick ones" lists, mild filler) rather than keeping everyone in.
+- **Section titles feature a club or a person**, ideally alliterative ("COMO, CONTINUED", "LENS LANDS THE LOT", "THE WESLEY FILES").
 - Don't reuse a section title or metaphor across posts too soon (e.g. "timeshare" belongs to Como). One headline story, a few people, then one-liners. Leave stuff out.
 - **About the people, each mentioned once.** Organise by person, not by fixture. If someone is the headline, fold
   everything about them (result, maths, accolades, callback) into that one spot; no second appearance later.
