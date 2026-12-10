@@ -336,7 +336,7 @@
   });
 </script>
 
-<script src="scoring.js?v=20"></script>
+<script src="scoring.js?v=21"></script>
 <!-- scoring.js defines PLAYERS, POT, PTS_INC, scorePlayers, deriveStages, etc.
      as classic-script globals (see scoring.js header comment for why it's a
      classic script and not type="module"). The Babel script below depends on
@@ -6453,8 +6453,77 @@ function applySimCheckpoint(matches, checkpoint) {
   return sorted.slice(0, take);
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// REPLAY (World Cup over) — wcReplayView(matches, T): results up to T; later
+// games back to unplayed; a knockout tie's teams show TBD until the previous
+// round has finished (so nothing is spoilt); every kickoff shifted so T reads
+// as "now" (countdowns, "last 24h", live detection all behave). WcReplayBar is
+// the banner + slider shown on every tab once the final has been played.
+// ─────────────────────────────────────────────────────────────────────────────
+const WC_STAGE_SEQ = ["GROUP_STAGE", "LAST_32", "LAST_16", "QUARTER_FINALS", "SEMI_FINALS", "THIRD_PLACE", "FINAL"];
+function wcReplayView(ms, T) {
+  const lastOf = {};
+  ms.forEach(m => { const st = (m.stage || "").toUpperCase(), t = Date.parse(m.utcDate); if (!(st in lastOf) || t > lastOf[st]) lastOf[st] = t; });
+  const prevStage = (st) => { if (st === "FINAL" || st === "THIRD_PLACE") return "SEMI_FINALS"; const i = WC_STAGE_SEQ.indexOf(st); return i > 0 ? WC_STAGE_SEQ[i - 1] : null; };
+  const shift = Date.now() - T;
+  return ms.map(m => {
+    const t = Date.parse(m.utcDate), st = (m.stage || "").toUpperCase();
+    let out = m;
+    if (t > T) {
+      const prev = prevStage(st);
+      const tbd = !st.includes("GROUP") && prev && lastOf[prev] != null && lastOf[prev] > T;
+      out = { ...m, status: "TIMED", score: { ...(m.score || {}), winner: null, duration: null, fullTime: { home: null, away: null }, halfTime: { home: null, away: null }, penalties: null },
+        ...(tbd ? { homeTeam: { id: null, tla: null, name: "TBD" }, awayTeam: { id: null, tla: null, name: "TBD" } } : {}) };
+    }
+    return { ...out, utcDate: new Date(t + shift).toISOString() };
+  });
+}
+
+function WcReplayBar({ matches, replayT, setReplayT }) {
+  const times = matches.map(m => Date.parse(m.utcDate)).filter(Boolean);
+  const t0 = Math.min(...times) - 3600e3, t1 = Math.max(...times) + 3 * 3600e3;
+  const final = matches.find(m => (m.stage || "").toUpperCase() === "FINAL" && m.status === "FINISHED");
+  const champ = (() => {
+    if (!final) return null;
+    const s = final.score || {}, ft = s.fullTime || {}, pen = s.penalties || {};
+    const homeWon = s.winner === "HOME_TEAM" || (s.winner == null && (ft.home > ft.away || (ft.home === ft.away && pen.home > pen.away)));
+    const awayWon = s.winner === "AWAY_TEAM" || (s.winner == null && (ft.away > ft.home || (ft.home === ft.away && pen.away > pen.home)));
+    return homeWon ? final.homeTeam : awayWon ? final.awayTeam : null;
+  })();
+  const [v, setV] = useState(replayT == null ? 1000 : Math.round((replayT - t0) / (t1 - t0) * 1000));
+  const on = replayT != null;
+  const at = on ? replayT : t1;
+  const move = (x) => {
+    setV(x);
+    clearTimeout(WcReplayBar._t);
+    WcReplayBar._t = setTimeout(() => setReplayT(x >= 1000 ? null : t0 + (x / 1000) * (t1 - t0)), 120);
+  };
+  return (
+    <div style={{ background: "rgba(251,191,36,0.07)", border: `1px solid ${C.gold}55`, borderRadius: 12, padding: "9px 12px 8px", marginBottom: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: C.text, lineHeight: 1.35 }}>
+          {on
+            ? <><b style={{ color: C.gold }}>🎬 Replaying</b> · as of {new Date(at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</>
+            : <><b style={{ color: C.gold }}>🏁 The World Cup is over</b>{champ && champ.name ? <> · 🏆 {champ.name}</> : null}<span style={{ color: C.muted }}> — drag to replay it</span></>}
+        </div>
+        {on && <button onClick={() => { setV(1000); setReplayT(null); }} style={{ flexShrink: 0, background: "none", border: `1px solid ${C.gold}66`, color: C.gold, borderRadius: 6, fontSize: 10, fontWeight: 800, padding: "3px 8px", cursor: "pointer" }}>Final result</button>}
+      </div>
+      <input type="range" min={0} max={1000} value={v} onChange={e => move(+e.target.value)} aria-label="Replay the tournament"
+        style={{ width: "100%", accentColor: C.gold, marginTop: 4 }} />
+    </div>
+  );
+}
+
 function App({ onSwitchGroup, onQuickSwitchGroup, groupKey, isAdmin = false, initialOpen = null, onInitialOpenHandled }) {
-  const [matches,     setMatches]     = useState([]);
+  const [matchesRaw,  setMatches]     = useState([]);
+  // ── Replay (tournament over): the slider date becomes "now" — results up to
+  // it, everything after unplayed, later knockout ties TBD. null = the real,
+  // final picture. `matches` (used everywhere below) is the replay view.
+  const [replayT, setReplayT] = useState(null);
+  const wcOver = matchesRaw.some(m => (m.stage || "").toUpperCase() === "FINAL" && m.status === "FINISHED");
+  const matches = React.useMemo(
+    () => (replayT != null && wcOver ? wcReplayView(matchesRaw, replayT) : matchesRaw),
+    [matchesRaw, replayT, wcOver]);
   const [loading,     setLoading]     = useState(true);
   const [error,       setError]       = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -6497,7 +6566,8 @@ function App({ onSwitchGroup, onQuickSwitchGroup, groupKey, isAdmin = false, ini
   const unreadNotifCount = matches.filter(m => m.status === "FINISHED" && new Date(m.utcDate).getTime() > notifSeenTs).length; // "Subscribe notifications" from the More menu
   const [selectedDay, setSelectedDay] = useState(null); // null = default to "today", clamped to the tournament's match range
   const matchesRef = React.useRef(matches);
-  React.useEffect(() => { matchesRef.current = matches; }, [matches]);
+  // The refresh merge works on the REAL data, never the replay view.
+  React.useEffect(() => { matchesRef.current = matchesRaw; }, [matchesRaw]);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
   const [scrollPlayerToBadges, setScrollPlayerToBadges] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState(null);
@@ -7380,6 +7450,8 @@ function App({ onSwitchGroup, onQuickSwitchGroup, groupKey, isAdmin = false, ini
             </div>
           </div>
         )}
+
+        {wcOver && !loading && <WcReplayBar matches={matchesRaw} replayT={replayT} setReplayT={setReplayT} />}
 
         {/* ── TODAY (email-digest-style homepage) ── */}
         {tab === "home" && !loading && (

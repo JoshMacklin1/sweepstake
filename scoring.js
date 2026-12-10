@@ -530,9 +530,16 @@ function goalDroughtPts(m) {
 // i.e. the sort comparison between 3rd and 4th is non-zero on pts/GD/GF.
 // Any tie between 3rd and 4th returns false (safe: don't eliminate either).
 // 1st/2nd always return false. Teams not in GROUP_ASSIGNMENTS return false.
-function isDefinitelyFourth(code, ptsMap, gfMap, gaMap) {
+function isDefinitelyFourth(code, ptsMap, gfMap, gaMap, gamesMap) {
   const letter = Object.keys(GROUP_ASSIGNMENTS).find(g => GROUP_ASSIGNMENTS[g].includes(code));
   if (!letter) return false;
+  // Group still being played (gamesMap given): only MATHEMATICALLY 4th — three
+  // rivals already have more points than this team could still reach. (Being
+  // 4th on today's table after one game is not being out.)
+  if (gamesMap && GROUP_ASSIGNMENTS[letter].some(c => (gamesMap[c] || 0) < 3)) {
+    const maxPts = (ptsMap[code] || 0) + 3 * Math.max(0, 3 - (gamesMap[code] || 0));
+    return GROUP_ASSIGNMENTS[letter].filter(c => c !== code && (ptsMap[c] || 0) > maxPts).length >= 3;
+  }
   const cmp = (a, b) => {
     const pd = (ptsMap[b]||0) - (ptsMap[a]||0);
     if (pd !== 0) return pd;
@@ -820,7 +827,7 @@ function deriveStages(matches) {
       const rank = sorted.indexOf(code);
       if (rank < 3) return; // top 3 handled elsewhere (or may qualify as 3rd)
       // rank === 3 → 4th place
-      if (groupComplete || isDefinitelyFourth(code, grpPts, grpGF, grpGA)) {
+      if (groupComplete || isDefinitelyFourth(code, grpPts, grpGF, grpGA, groupGames)) {
         eliminated[code] = "GROUP_ELIM";
         stageReached[code] = "GROUP_ELIM";
       }
@@ -1901,7 +1908,7 @@ function deriveHistory(matches) {
         [h, a].forEach(code => {
           if (code) groupGames[code] = (groupGames[code]||0) + 1;
           if (code && groupGames[code] >= 3 && !knockoutTeams.has(code) && !eliminated[code]) {
-            if (isDefinitelyFourth(code, grpPts, grpGF, grpGA)) {
+            if (isDefinitelyFourth(code, grpPts, grpGF, grpGA, groupGames)) {
               eliminated[code] = "GROUP_ELIM"; award(code, "GROUP_ELIM"); reaperBounty(code, "GROUP_ELIM");
             }
           }
@@ -2134,7 +2141,7 @@ function deriveSparklineHistory(matches) {
         } else {
           [h, a].forEach(code => {
             if (!code || eliminated[code] || knockoutTeams.has(code)) return;
-            if ((groupGames[code]||0) >= 3 && isDefinitelyFourth(code, grpPts, grpGF, grpGA)) {
+            if ((groupGames[code]||0) >= 3 && isDefinitelyFourth(code, grpPts, grpGF, grpGA, groupGames)) {
               eliminated[code] = "GROUP_ELIM"; award(code, "GROUP_ELIM");
               const bounty = reaperBountyForCode(code);
               if (bounty > 0) { running[reaperName] += bounty; changedPlayers.add(reaperName); }
@@ -2374,7 +2381,7 @@ function deriveTeamHistory(matches) {
         } else {
           [h, a].forEach(c => {
             if (!c || eliminated[c] || knockoutTeams.has(c)) return;
-            if ((groupGames[c]||0) >= 3 && isDefinitelyFourth(c, grpPts, grpGF, grpGA)) { eliminated[c]="GROUP_ELIM"; if (bank(c,"GROUP_ELIM")) changed=true; }
+            if ((groupGames[c]||0) >= 3 && isDefinitelyFourth(c, grpPts, grpGF, grpGA, groupGames)) { eliminated[c]="GROUP_ELIM"; if (bank(c,"GROUP_ELIM")) changed=true; }
           });
         }
       }
@@ -2511,7 +2518,7 @@ function deriveRaceEliminations(matches) {
         } else {
           [h, a].forEach(code => {
             if (!code || eliminated[code] || knockoutTeams.has(code)) return;
-            if ((groupGames[code]||0) >= 3 && isDefinitelyFourth(code, grpPts, grpGF, grpGA)) {
+            if ((groupGames[code]||0) >= 3 && isDefinitelyFourth(code, grpPts, grpGF, grpGA, groupGames)) {
               eliminated[code] = "GROUP_ELIM";
               if (owned(code) || reaperBountyForCode(code) > 0) changed = true;
             }
@@ -2647,7 +2654,7 @@ function deriveRaceStages(matches) {
         } else {
           [h, a].forEach(code => {
             if (!code || eliminated[code] || knockoutTeams.has(code)) return;
-            if ((groupGames[code]||0) >= 3 && isDefinitelyFourth(code, grpPts, grpGF, grpGA)) {
+            if ((groupGames[code]||0) >= 3 && isDefinitelyFourth(code, grpPts, grpGF, grpGA, groupGames)) {
               eliminated[code] = "GROUP_ELIM";
               if (owned(code) || reaperBountyForCode(code) > 0) changed = true;
             }
