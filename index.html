@@ -3514,20 +3514,20 @@ function HomeMatchRow({ m, ranked, pts, onTeamClick, onMatchClick, isLast, banne
       className={rowClickable ? "player-card" : undefined}
       onClick={rowClickable ? () => onMatchClick(m.id) : undefined}
       style={{ padding: "10px 14px", borderBottom: isLast ? "none" : `1px solid ${C.border}`, boxShadow: banner ? `inset 3px 0 0 ${C.gold}` : "none", cursor: rowClickable ? "pointer" : "default" }}>
-      {banners ? (
+      {live ? null : banners ? (
         <div style={{ display: "flex", alignItems: "center", marginBottom: 7 }}>
-          <span style={{ fontSize: 9, color: live ? C.red : C.dim, fontWeight: 700, letterSpacing: "0.08em", flex: 1, textTransform: "uppercase", animation: live ? "pulse-red 1.5s infinite" : "none" }}>{live ? "⚡ LIVE" : (m.stage || "").replace(/_/g, " ")}</span>
+          <span style={{ fontSize: 9, color: live ? C.red : C.dim, fontWeight: 700, letterSpacing: "0.08em", flex: 1, textTransform: "uppercase", animation: live ? "pulse-red 1.5s infinite" : "none" }}>{live ? "⚡ LIVE" : clStageText(m)}</span>
           <div style={{ display: "flex", alignItems: "center", gap: 4, justifyContent: "center", flex: 1 }}>
             {banner && <>
               <span style={{ fontSize: 12, lineHeight: 1 }}>{banner.icon}</span>
               <span style={{ fontSize: 9, fontWeight: 900, color: C.gold, letterSpacing: "0.06em" }}>{banner.label}</span>
             </>}
           </div>
-          <span style={{ fontSize: 9, color: C.muted, flex: 1, textAlign: "right" }}>{fmt(m.utcDate)}</span>
+          <span style={{ flex: 1 }} />
         </div>
       ) : m.stage && (
         <div style={{ marginBottom: 6 }}>
-          <span style={{ fontSize: 9, color: C.dim, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{(m.stage || "").replace(/_/g, " ")}</span>
+          <span style={{ fontSize: 9, color: C.dim, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{clStageText(m)}</span>
         </div>
       )}
       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -3537,22 +3537,19 @@ function HomeMatchRow({ m, ranked, pts, onTeamClick, onMatchClick, isLast, banne
           style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, cursor: !rowClickable && onTeamClick && h ? "pointer" : "default", minWidth: 0 }}>
           <Flag code={h} size={20} />
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{hOwner || m.homeTeam?.name || "TBD"}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{hOwner || m.homeTeam?.name || "TBD"}</span>
+              <PtsPill v={pts?.home} />
+            </div>
             {hOwner && <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.homeTeam?.name}{POT[h] ? <span style={{ fontSize: 9 }}> (P{POT[h]})</span> : ""}</div>}
-            {pts?.home > 0 && <div style={{ fontSize: 10, fontWeight: 800, color: C.accent, marginTop: 1 }}>+{pts.home}pts</div>}
           </div>
         </div>
-        <div style={{ textAlign: "center", flexShrink: 0, minWidth: 44 }}>
+        <div style={{ textAlign: "center", flexShrink: 0, minWidth: 70 }}>
           {fin || live
-            ? <>
-                <span style={{ fontSize: 15, fontWeight: 800, color: live ? C.red : C.text, letterSpacing: 1 }}>{hs}–{as_}</span>
-                {fin && m.score?.penalties?.home != null && (
-                  <div style={{ fontSize: 9, color: C.muted, marginTop: 1 }}>pens {m.score.penalties.home}–{m.score.penalties.away}</div>
-                )}
-              </>
+            ? <SweepScore m={m} pts={null} />
             : <div>
                 <div style={{ fontSize: 11, color: C.muted, fontWeight: 700 }}>vs</div>
-                <div style={{ fontSize: 10, color: C.muted, marginTop: 2 }}>{fmt(m.utcDate)}</div>
+                <div style={{ fontSize: 10, marginTop: 2 }}><KickoffCountdown iso={m.utcDate} /></div>
               </div>}
         </div>
         <div
@@ -3560,9 +3557,11 @@ function HomeMatchRow({ m, ranked, pts, onTeamClick, onMatchClick, isLast, banne
           onClick={!rowClickable && onTeamClick && a ? () => onTeamClick(a) : undefined}
           style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, justifyContent: "flex-end", cursor: !rowClickable && onTeamClick && a ? "pointer" : "default", minWidth: 0 }}>
           <div style={{ textAlign: "right", minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{aOwner || m.awayTeam?.name || "TBD"}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, justifyContent: "flex-end" }}>
+              <PtsPill v={pts?.away} />
+              <span style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{aOwner || m.awayTeam?.name || "TBD"}</span>
+            </div>
             {aOwner && <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.awayTeam?.name}{POT[a] ? <span style={{ fontSize: 9 }}> (P{POT[a]})</span> : ""}</div>}
-            {pts?.away > 0 && <div style={{ fontSize: 10, fontWeight: 800, color: C.accent, marginTop: 1 }}>+{pts.away}pts</div>}
           </div>
           <Flag code={a} size={20} />
         </div>
@@ -4303,6 +4302,120 @@ function WorldGlobe({ ranked, onTeamClick }) {
   );
 }
 
+// ── Ported from the CL edition so World Cup Home matches it ──────────────
+function fmtCountdown(ms) {
+  if (ms <= 0) return "Kick-off";
+  const d = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4), ss = Math.floor(ms % 6e4 / 1e3);
+  const p2 = (n) => String(n).padStart(2, "0");
+  return d > 0 ? `${d}d ${hh}h ${p2(mm)}m` : hh > 0 ? `${hh}h ${p2(mm)}m ${p2(ss)}s` : `${mm}m ${p2(ss)}s`;
+}
+
+function SweepScore({ m, pts, big = false }) {
+  const fin = m.status === "FINISHED";
+  const live = !fin;
+  const hs = m.score?.fullTime?.home ?? 0, as_ = m.score?.fullTime?.away ?? 0;
+  const pens = fin && m.score?.penalties?.home != null ? ` · pens ${m.score.penalties.home}–${m.score.penalties.away}` : "";
+  const fmtP = (v) => (v > 0 ? `+${v}` : "0");
+  if (!pts) {
+    return (
+      <>
+        <span style={{ fontSize: big ? 18 : 15, fontWeight: 800, color: live ? C.red : C.text, letterSpacing: 1 }}>{hs}–{as_}</span>
+        {pens && <div style={{ fontSize: 9, color: C.muted, marginTop: 1 }}>{pens.slice(3)}</div>}
+        {live && <div style={{ fontSize: 9, fontWeight: 800, color: C.red, marginTop: 2 }}>⚡ LIVE</div>}
+      </>
+    );
+  }
+  const col = (v) => (v > 0 ? C.accent : C.muted);
+  return (
+    <>
+      <div style={{ fontSize: big ? 22 : 18, fontWeight: 900, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+        <span style={{ color: col(pts.home) }}>{fmtP(pts.home)}</span>
+        <span style={{ color: C.muted, fontWeight: 700, margin: "0 5px" }}>–</span>
+        <span style={{ color: col(pts.away) }}>{fmtP(pts.away)}</span>
+      </div>
+      <div style={{ fontSize: 10, fontWeight: 700, color: live ? C.red : C.dim, marginTop: 4, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+        {live ? "⚡ " : ""}{hs}–{as_} {live ? "live" : "FT"}{pens}
+      </div>
+    </>
+  );
+}
+
+function KickoffCountdown({ iso }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  return <span style={{ color: C.accent, fontWeight: 800, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtCountdown(new Date(iso).getTime() - now)}</span>;
+}
+
+function PtsPill({ v }) {
+  if (!(v > 0)) return null;
+  return <span style={{ flexShrink: 0, background: C.posBg, color: C.accent, border: `1px solid ${C.accent}55`, borderRadius: 999, padding: "0 6px", fontSize: 10, fontWeight: 900, lineHeight: "16px", fontVariantNumeric: "tabular-nums" }}>+{v}</span>;
+}
+
+function SwipePanes({ panes }) {
+  const ref = React.useRef(null);
+  const paneRefs = React.useRef([]);
+  const [idx, setIdx] = useState(0);
+  const [h, setH] = useState(null);
+  useEffect(() => { if (idx > panes.length - 1) { setIdx(0); if (ref.current) ref.current.scrollLeft = 0; } }, [panes.length]);
+  // The strip is as tall as the pane on show (lists differ in length), and
+  // follows it if its content changes.
+  useEffect(() => {
+    const el = paneRefs.current[idx]; if (!el) return;
+    const upd = () => setH(el.offsetHeight);
+    upd();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(upd); ro.observe(el);
+    return () => ro.disconnect();
+  }, [idx]);
+  const go = (i) => { const el = ref.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" }); };
+  const onScroll = () => { const el = ref.current; if (el) setIdx(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); };
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ ...s.label, display: "flex", alignItems: "center", gap: 14 }}>
+        {panes.map((p, i) => (
+          <button key={p.title} onClick={() => go(i)} style={{
+            background: "none", border: "none", padding: "0 0 3px", cursor: "pointer", font: "inherit", letterSpacing: "inherit", textTransform: "inherit",
+            color: i === idx ? C.dim : C.muted, opacity: i === idx ? 1 : 0.6, display: "flex", alignItems: "center", gap: 6,
+            borderBottom: `2px solid ${i === idx ? C.accent : "transparent"}`, transition: "all 0.2s",
+          }}><span>{p.icon}</span>{p.title}</button>
+        ))}
+        {panes.length === 2 && <span className="swipe-hint" style={{ marginLeft: "auto", fontSize: 10, color: C.muted, letterSpacing: 0, textTransform: "none", fontWeight: 600 }}>swipe ‹ ›</span>}
+      </div>
+      <div ref={ref} onScroll={onScroll} style={{ display: "flex", alignItems: "flex-start", overflowX: "auto", overflowY: "hidden", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", msOverflowStyle: "none", gap: 12, height: h == null ? "auto" : h, transition: "height 0.25s ease" }}>
+        {panes.map((p, pi) => (
+          <div key={p.title} ref={el => { paneRefs.current[pi] = el; }} style={{ flex: "0 0 100%", scrollSnapAlign: "start", scrollSnapStop: "always", minWidth: 0 }}>
+            <div style={{ ...s.card, marginBottom: 0 }}>
+              {p.empty ? <div style={{ padding: "14px", fontSize: 12, color: C.muted }}>{p.empty}</div> : p.body}
+              {p.onOpen && (
+                <button onClick={p.onOpen} style={{
+                  width: "100%", padding: "10px 14px", background: "transparent", border: "none",
+                  borderTop: `1px solid ${C.border}`, color: C.accent, fontSize: 12, fontWeight: 700,
+                  cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
+                }}>{p.linkLabel} <span style={{ fontSize: 14, lineHeight: 1 }}>›</span></button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {panes.length > 1 && <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 8 }}>
+        {panes.map((p, i) => (
+          <button key={p.title} aria-label={p.title} onClick={() => go(i)} style={{ width: i === idx ? 18 : 7, height: 7, borderRadius: 4, border: "none", padding: 0, cursor: "pointer", transition: "width 0.2s ease", background: i === idx ? C.accent : C.border }} />
+        ))}
+      </div>}
+    </div>
+  );
+}
+
+// Stage label for match rows (World Cup): "Group A · MD2" / "Round of 32" …
+function clStageText(m) {
+  const st = (m && m.stage || "").toUpperCase();
+  if (st === "GROUP_STAGE") {
+    const g = (m.group || "").replace(/^GROUP_/, "");
+    return `Group${g ? " " + g : " stage"}${m.matchday ? " · MD" + m.matchday : ""}`;
+  }
+  return { LAST_32: "Round of 32", LAST_16: "Round of 16", QUARTER_FINALS: "Quarter-final", SEMI_FINALS: "Semi-final", THIRD_PLACE: "Third place", FINAL: "Final" }[st] || st.replace(/_/g, " ");
+}
+
 function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, matchPtsById, upcoming, setTab, setLeagueView, openPlayerModal, openTeamModal, openMatchModal, openFamilyModal, groupKey }) {
   const openPlayer = (name, scrollToBottom = false) => openPlayerModal(name, scrollToBottom);
   const [showAllAccolades, setShowAllAccolades] = React.useState(false);
@@ -4317,16 +4430,83 @@ function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, mat
   // rolling window rank24hChange/rank24hPtsChange already use, so every
   // section on the page is answering the same question consistently.
   const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
-  const recentResults = matches
-    .filter(m => m.status === "FINISHED" && new Date(m.utcDate).getTime() >= cutoffMs)
-    .sort((a, b) => new Date(b.utcDate) - new Date(a.utcDate));
+  // Live games first (feed says IN_PLAY/PAUSED, or kick-off has passed and the
+  // feed hasn't caught up — same rule as the match card up top), then the
+  // last 24h of results, newest first.
+  const nowMs = Date.now();
+  const isLiveHome = (m) => m.status === "IN_PLAY" || m.status === "PAUSED" ||
+    ((m.status === "SCHEDULED" || m.status === "TIMED") && new Date(m.utcDate).getTime() <= nowMs && m.homeTeam?.tla && m.awayTeam?.tla);
+  const liveNow = matches.filter(isLiveHome).sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+  const recentResults = [
+    ...liveNow,
+    ...matches.filter(m => m.status === "FINISHED" && new Date(m.utcDate).getTime() >= cutoffMs)
+      .sort((a, b) => new Date(b.utcDate) - new Date(a.utcDate)),
+  ];
 
   const real = ranked.filter(p => !p.grimReaper);
   const topThree = real.slice(0, 3);
 
   const upNext = [...upcoming]
+    .filter(m => !isLiveHome(m))
     .sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate))
     .slice(0, 6);
+
+  // ── Matchday block: one round at a time (league phase = each matchday;
+  // knockouts = each round, both legs together). Opens on the round with a
+  // live game, else the latest round that has kicked off, else the first.
+  // ‹ › steps between rounds. Table = each player's points from that round's
+  // games (sum of their clubs' match points); Scores = that round's games.
+  // Group matchday: the feed's m.matchday, else each team's game number (1st,
+  // 2nd, 3rd group game) worked out from kick-off order.
+  const mdFallback = React.useMemo(() => {
+    const cnt = {}, out = {};
+    [...matches].filter(m => (m.stage || "").toUpperCase() === "GROUP_STAGE").sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate)).forEach(m => {
+      const h = m.homeTeam?.tla, a = m.awayTeam?.tla;
+      const n = Math.max(cnt[h] || 0, cnt[a] || 0) + 1;
+      out[m.id] = n; if (h) cnt[h] = n; if (a) cnt[a] = n;
+    });
+    return out;
+  }, [matches]);
+  const roundOf = (m) => {
+    const st = (m.stage || "").toUpperCase();
+    const md = m.matchday || mdFallback[m.id];
+    if (st === "GROUP_STAGE") return { key: "MD" + String(md || 0).padStart(2, "0"), label: `Matchday ${md || "?"}` };
+    const lab = { LAST_32: "Round of 32", LAST_16: "Round of 16", THIRD_PLACE: "Third place", QUARTER_FINALS: "Quarter-finals", SEMI_FINALS: "Semi-finals", FINAL: "Final" }[st] || st.replace(/_/g, " ");
+    return { key: st, label: lab };
+  };
+  const roundList = (() => {
+    const by = {};
+    matches.filter(m => m.homeTeam?.tla && m.awayTeam?.tla).forEach(m => {
+      const r = roundOf(m); const o = by[r.key] = by[r.key] || { ...r, games: [] }; o.games.push(m);
+    });
+    return Object.values(by).map(r => ({ ...r, games: r.games.sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate)) }))
+      .sort((a, b) => new Date(a.games[0].utcDate) - new Date(b.games[0].utcDate));
+  })();
+  const autoRound = (() => {
+    const liveIdx = roundList.findIndex(r => r.games.some(isLiveHome));
+    if (liveIdx >= 0) return liveIdx;
+    let last = -1; roundList.forEach((r, i) => { if (new Date(r.games[0].utcDate).getTime() <= nowMs) last = i; });
+    return Math.max(0, last);
+  })();
+  const [mdSel, setMdSel] = useState(null);
+  const [mdAll, setMdAll] = useState(false);
+  const mdIdx = mdSel == null ? autoRound : Math.min(Math.max(0, mdSel), roundList.length - 1);
+  const mdRound = roundList[mdIdx] || null;
+  const mdTable = (() => {
+    if (!mdRound) return [];
+    const ptsBy = {};
+    mdRound.games.forEach(m => {
+      const mp = matchPtsById[m.id]; if (!mp) return;
+      [[m.homeTeam.tla, mp.home], [m.awayTeam.tla, mp.away]].forEach(([c, v]) => { if (v) ptsBy[c] = (ptsBy[c] || 0) + v; });
+    });
+    const playing = new Set(mdRound.games.flatMap(m => [m.homeTeam.tla, m.awayTeam.tla]));
+    const rows = real.filter(p => !p.isBot).map(p => {
+      const codes = p.codes || (p.teams || []).map(t => t.code);
+      return { name: p.name, pts: codes.reduce((s, c) => s + (ptsBy[c] || 0), 0), teams: (p.teams || []).filter(t => playing.has(t.code)) };
+    }).sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
+    rows.forEach((r, i) => { r.rank = i > 0 && r.pts === rows[i - 1].pts ? rows[i - 1].rank : i + 1; });
+    return rows;
+  })();
 
   // Same flat section-per-card layout as the email digest (label above a
   // card), not grouped into per-app-area cards — but each section that maps
@@ -4351,7 +4531,7 @@ function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, mat
     </div>
   );
 
-  const rankColors = ["#84cc16","#94a3b8","#b45309"];
+  const rankColors = ["#f5b82e","#cbd5e1","#cd8a4a"]; // gold / silver / bronze
 
   const families = GROUPS[groupKey]?.families;
   const familyRows = families ? (() => {
@@ -4395,8 +4575,97 @@ function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, mat
 
   return (
     <div>
-      <MatchFocusCard matches={matches} ranked={ranked} matchPtsById={matchPtsById} onMatchClick={openMatchModal} />
       <WorldGlobe ranked={ranked} onTeamClick={openTeamModal} />
+      {/* Top Players ⇄ Top Teams — swipe (or tap the titles) between the two */}
+      <SwipePanes panes={[
+        { icon: "🏆", title: "Top Players", linkLabel: "View all players", empty: topThree.length === 0 ? "No standings yet" : null,
+          onOpen: () => { window.history.pushState({ appTab: "table", appModal: null }, ""); window.scrollTo(0, 0); setTab("table"); setLeagueView("league"); },
+          body: (<>
+        {topThree.map((p, i) => {
+          const delta = rank24hChange.get(p.name) || 0;
+          return (
+            <div key={p.name} className="player-card" onClick={() => openPlayer(p.name)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", cursor: "pointer", borderBottom: i < topThree.length - 1 ? `1px solid ${C.border}` : "none" }}>
+              <div style={{
+                width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
+                background: rankColors[i], display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 12, fontWeight: 800, color: "#080c18",
+              }}>{i + 1}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: C.text, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: families ? 0 : 4 }}>{p.name}</div>
+                {!families && <FlagRow teams={p.teams} baseHeight={14} />}
+              </div>
+              <Sparkline data={p.hist} width={64} height={28} color={p.total < 0 ? C.red : p.total === 0 ? C.neutral : C.accent} />
+              <div style={{ textAlign: "right", flexShrink: 0, minWidth: 50 }}>
+                <div style={{ fontSize: 16, fontWeight: 800, color: C.text, lineHeight: 1 }}>{p.total}</div>
+                <div style={{
+                  display: "inline-block", visibility: delta === 0 ? "hidden" : "visible", fontSize: 9, fontWeight: 700, padding: "1px 4px", borderRadius: 3, marginTop: 3,
+                  background: delta === 0 ? "rgba(148,163,184,0.12)" : delta > 0 ? C.posBg : C.negBg,
+                  color: delta === 0 ? "#94a3b8" : delta > 0 ? C.accent : C.red,
+                }}>{delta === 0 ? "0 pos" : `${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)} pos`}</div>
+              </div>
+            </div>
+          );
+        })}
+          </>) },
+        { icon: "⚽", title: "Top Teams", linkLabel: "View all teams", empty: topTeamThree.length === 0 ? "No standings yet" : null,
+          onOpen: () => { window.history.pushState({ appTab: "table", appModal: null }, ""); window.scrollTo(0, 0); setTab("table"); setLeagueView("teams"); },
+          body: (<>
+        {topTeamThree.map((t, i) => {
+          const delta = teamRankChange.get(t.code) || 0;
+          return (
+            <div key={t.code} className="player-card" onClick={() => openTeamModal(t.code)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", cursor: "pointer", borderBottom: i < topTeamThree.length - 1 ? `1px solid ${C.border}` : "none" }}>
+              <div style={{
+                width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
+                background: rankColors[i], display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 12, fontWeight: 800, color: "#080c18",
+              }}>{i + 1}</div>
+              <Flag code={t.code} size={20} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}<span style={{ fontSize: 11, fontWeight: 600, color: C.muted }}> (P{t.pot})</span></div>
+                <div style={{ fontSize: 11, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.owner || "—"}</div>
+              </div>
+              <Sparkline data={t.hist} width={64} height={28} color={t.pts < 0 ? C.red : t.pts === 0 ? C.neutral : C.accent} />
+              <div style={{ textAlign: "right", flexShrink: 0, minWidth: 50 }}>
+                <div style={{ fontSize: 16, fontWeight: 800, color: t.pts < 0 ? C.red : C.text, lineHeight: 1 }}>{t.pts}</div>
+                <div style={{
+                  display: "inline-block", visibility: delta === 0 ? "hidden" : "visible", fontSize: 9, fontWeight: 700, padding: "1px 4px", borderRadius: 3, marginTop: 3,
+                  background: delta > 0 ? C.posBg : C.negBg, color: delta > 0 ? C.accent : C.red,
+                }}>{delta === 0 ? "0 pos" : `${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)} pos`}</div>
+              </div>
+            </div>
+          );
+        })}
+          </>) },
+        ...(topFamilyThree.length > 0 ? [{ icon: "👨‍👩‍👧‍👦", title: "Families", linkLabel: "View all families", empty: null,
+          onOpen: () => { window.history.pushState({ appTab: "table", appModal: null }, ""); window.scrollTo(0, 0); setTab("table"); setLeagueView("families"); },
+          body: (<>
+          {topFamilyThree.map((family, i) => {
+            const delta = familyRankChange.get(family.name) || 0;
+            return (
+            <div key={family.name}
+              className={openFamilyModal ? "player-card" : undefined}
+              onClick={openFamilyModal ? () => openFamilyModal(family.name) : undefined}
+              style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderBottom: i < topFamilyThree.length - 1 ? `1px solid ${C.border}` : "none", cursor: openFamilyModal ? "pointer" : "default" }}>
+              <div style={{
+                width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
+                background: rankColors[i], display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 12, fontWeight: 800, color: "#080c18",
+              }}>{i + 1}</div>
+              <div style={{ flex: 1, fontSize: 13, fontWeight: 700, color: C.text }}>{family.name}</div>
+              <Sparkline data={family.combinedHist} width={64} height={28} color={C.accent} />
+              <div style={{ textAlign: "right", flexShrink: 0, minWidth: 50 }}>
+                <div style={{ fontSize: 16, fontWeight: 800, color: C.text, lineHeight: 1 }}>{family.avg}</div>
+                <div style={{
+                  display: "inline-block", visibility: delta === 0 ? "hidden" : "visible", fontSize: 9, fontWeight: 700, padding: "1px 4px", borderRadius: 3, marginTop: 3,
+                  background: delta === 0 ? "rgba(148,163,184,0.12)" : delta > 0 ? C.posBg : C.negBg,
+                  color: delta === 0 ? "#94a3b8" : delta > 0 ? C.accent : C.red,
+                }}>{delta === 0 ? "0 pos" : `${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)} pos`}</div>
+              </div>
+            </div>
+            );
+          })}
+          </>) }] : []),
+      ]} />
       {/* Accolades carousel — new (last 24h) first, then everyone's current ones, each dealt fairly (fairAccoladeOrder) */}
       {(() => {
         const newKeys = new Set(newAccolades.map(b => b.name + "|" + b.label));
@@ -4417,163 +4686,67 @@ function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, mat
           </>
         );
       })()}
-      {/* Headline leader card(s) */}
-      {topThree[0] && (
-        <div className="player-card" onClick={() => openPlayer(topThree[0].name)} style={{
-          ...s.card, padding: "18px 16px", marginBottom: 16, textAlign: "center", cursor: "pointer",
-          background: "linear-gradient(135deg, rgba(34,197,94,0.14), rgba(34,197,94,0.02))",
-        }}>
-          <div style={{ fontSize: 11, color: C.dim, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 8 }}>{topFamily ? "Leading Player" : "Currently Leading"}</div>
-          <div style={{ marginBottom: 6 }}>
-            <span style={{ fontSize: 20, fontWeight: 900, color: C.text }}>{topThree[0].name}</span>
-          </div>
-          <div style={{ fontSize: 30, fontWeight: 900, color: C.accent, lineHeight: 1 }}>
-            {topThree[0].total}<span style={{ fontSize: 14, fontWeight: 700, color: C.muted }}> pts</span>
-          </div>
-        </div>
-      )}
-
-      <Section icon="🏆" title="Top Players" onOpen={() => { window.history.pushState({ appTab: "table", appModal: null }, ""); window.scrollTo(0, 0); setTab("table"); setLeagueView("league"); }} linkLabel="View all players"
-        empty={topThree.length === 0 ? "No standings yet" : null}>
-        {topThree.map((p, i) => {
-          const delta = rank24hChange.get(p.name) || 0;
-          return (
-            <div key={p.name} className="player-card" onClick={() => openPlayer(p.name)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", cursor: "pointer", borderBottom: i < topThree.length - 1 ? `1px solid ${C.border}` : "none" }}>
-              <div style={{
-                width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
-                background: rankColors[i], display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 12, fontWeight: 800, color: "#080c18",
-              }}>{i + 1}</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: C.text, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: families ? 0 : 4 }}>{p.name}</div>
-                {!families && <FlagRow teams={p.teams} baseHeight={14} />}
-              </div>
-              <Sparkline data={p.hist} width={64} height={28} color={p.total < 0 ? C.red : p.total === 0 ? C.neutral : C.accent} />
-              <div style={{ textAlign: "right", flexShrink: 0, minWidth: 50 }}>
-                <div style={{ fontSize: 16, fontWeight: 800, color: C.text, lineHeight: 1 }}>{p.total}</div>
-                <div style={{
-                  display: "inline-block", fontSize: 9, fontWeight: 700, padding: "1px 4px", borderRadius: 3, marginTop: 3,
-                  background: delta === 0 ? "rgba(148,163,184,0.12)" : delta > 0 ? C.posBg : C.negBg,
-                  color: delta === 0 ? "#94a3b8" : delta > 0 ? C.accent : C.red,
-                }}>{delta === 0 ? "0 pos" : `${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)} pos`}</div>
-              </div>
-            </div>
-          );
-        })}
-      </Section>
-
-      {topFamily && (
-        <div className="player-card" onClick={() => openFamilyModal(topFamily.name)} style={{
-          ...s.card, padding: "18px 16px", marginBottom: 16, textAlign: "center", cursor: "pointer",
-          background: "linear-gradient(135deg, rgba(34,197,94,0.14), rgba(34,197,94,0.02))",
-        }}>
-          <div style={{ fontSize: 11, color: C.dim, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 8 }}>Leading Family</div>
-          <div style={{ marginBottom: 6 }}>
-            <span style={{ fontSize: 20, fontWeight: 900, color: C.text }}>{topFamily.name}</span>
-          </div>
-          <div style={{ fontSize: 30, fontWeight: 900, color: C.accent, lineHeight: 1 }}>
-            {topFamily.avg}<span style={{ fontSize: 14, fontWeight: 700, color: C.muted }}> avg pts</span>
-          </div>
-        </div>
-      )}
-      {topFamilyThree.length > 0 && (
-        <Section icon="👨‍👩‍👧‍👦" title="Top Families" onOpen={() => { window.history.pushState({ appTab: "table", appModal: null }, ""); window.scrollTo(0, 0); setTab("table"); setLeagueView("families"); }} linkLabel="View all families"
-          empty={null}>
-          {topFamilyThree.map((family, i) => {
-            const delta = familyRankChange.get(family.name) || 0;
-            return (
-            <div key={family.name}
-              className={openFamilyModal ? "player-card" : undefined}
-              onClick={openFamilyModal ? () => openFamilyModal(family.name) : undefined}
-              style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderBottom: i < topFamilyThree.length - 1 ? `1px solid ${C.border}` : "none", cursor: openFamilyModal ? "pointer" : "default" }}>
-              <div style={{
-                width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
-                background: rankColors[i], display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 12, fontWeight: 800, color: "#080c18",
-              }}>{i + 1}</div>
-              <div style={{ flex: 1, fontSize: 13, fontWeight: 700, color: C.text }}>{family.name}</div>
-              <Sparkline data={family.combinedHist} width={64} height={28} color={C.accent} />
-              <div style={{ textAlign: "right", flexShrink: 0, minWidth: 50 }}>
-                <div style={{ fontSize: 16, fontWeight: 800, color: C.text, lineHeight: 1 }}>{family.avg}</div>
-                <div style={{
-                  display: "inline-block", fontSize: 9, fontWeight: 700, padding: "1px 4px", borderRadius: 3, marginTop: 3,
-                  background: delta === 0 ? "rgba(148,163,184,0.12)" : delta > 0 ? C.posBg : C.negBg,
-                  color: delta === 0 ? "#94a3b8" : delta > 0 ? C.accent : C.red,
-                }}>{delta === 0 ? "0 pos" : `${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)} pos`}</div>
-              </div>
-            </div>
-            );
-          })}
-        </Section>
-      )}
-
-      {topTeam && (
-        <div className="player-card" onClick={() => openTeamModal(topTeam.code)} style={{
-          ...s.card, padding: "18px 16px", marginBottom: 16, textAlign: "center", cursor: "pointer",
-          background: "linear-gradient(135deg, rgba(34,197,94,0.14), rgba(34,197,94,0.02))",
-        }}>
-          <div style={{ fontSize: 11, color: C.dim, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 8 }}>Leading Team</div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginBottom: 8 }}>
-            <Flag code={topTeam.code} size={24} />
-            <span style={{ fontSize: 20, fontWeight: 900, color: C.text }}>{topTeam.name}<span style={{ fontSize: 13, fontWeight: 700, color: C.muted }}> (P{topTeam.pot})</span></span>
-          </div>
-          <div style={{ fontSize: 30, fontWeight: 900, color: topTeam.pts < 0 ? C.red : C.accent, lineHeight: 1 }}>
-            {topTeam.pts}<span style={{ fontSize: 14, fontWeight: 700, color: C.muted }}> pts</span>
-          </div>
-        </div>
-      )}
-      <Section icon="⚽" title="Top Teams" onOpen={() => { window.history.pushState({ appTab: "table", appModal: null }, ""); window.scrollTo(0, 0); setTab("table"); setLeagueView("teams"); }} linkLabel="View all teams"
-        empty={topTeamThree.length === 0 ? "No standings yet" : null}>
-        {topTeamThree.map((t, i) => {
-          const delta = teamRankChange.get(t.code) || 0;
-          return (
-            <div key={t.code} className="player-card" onClick={() => openTeamModal(t.code)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", cursor: "pointer", borderBottom: i < topTeamThree.length - 1 ? `1px solid ${C.border}` : "none" }}>
-              <div style={{
-                width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
-                background: rankColors[i], display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 12, fontWeight: 800, color: "#080c18",
-              }}>{i + 1}</div>
-              <Flag code={t.code} size={20} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}<span style={{ fontSize: 11, fontWeight: 600, color: C.muted }}> (P{t.pot})</span></div>
-                <div style={{ fontSize: 11, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.owner || "—"}</div>
-              </div>
-              <Sparkline data={t.hist} width={64} height={28} color={t.pts < 0 ? C.red : t.pts === 0 ? C.neutral : C.accent} />
-              <div style={{ textAlign: "right", flexShrink: 0, minWidth: 50 }}>
-                <div style={{ fontSize: 16, fontWeight: 800, color: t.pts < 0 ? C.red : C.text, lineHeight: 1 }}>{t.pts}</div>
-                <div style={{
-                  display: "inline-block", fontSize: 9, fontWeight: 700, padding: "1px 4px", borderRadius: 3, marginTop: 3,
-                  background: delta === 0 ? "rgba(148,163,184,0.12)" : delta > 0 ? C.posBg : C.negBg,
-                  color: delta === 0 ? "#94a3b8" : delta > 0 ? C.accent : C.red,
-                }}>{delta === 0 ? "0 pos" : `${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)} pos`}</div>
-              </div>
-            </div>
-          );
-        })}
-      </Section>
 
       {showAllAccolades && (
         <AllAccoladesModal ranked={ranked} badges={badges} onClose={() => setShowAllAccolades(false)}
           onPlayerClick={(name) => { setShowAllAccolades(false); openPlayer(name); }} />
       )}
 
-      <Section icon="🗓️" title="Knockout Bracket" onOpen={() => { window.history.pushState({ appTab: "table", appModal: null }, ""); window.scrollTo(0, 0); setTab("table"); setLeagueView("knockout"); }} linkLabel="View full bracket">
-        <KnockoutBracket matches={matches} matchPtsById={matchPtsById} onTeamClick={openTeamModal} homeMode />
-      </Section>
 
-      <Section icon="🌐" title="Recent Results" onOpen={() => { window.history.pushState({ appTab: "scores", appModal: null }, ""); window.scrollTo(0, 0); setTab("scores"); }} linkLabel="View all scores"
-        empty={recentResults.length === 0 ? "No matches in the last 24h" : null}>
-        {recentResults.map((m, i) => (
-          <HomeMatchRow key={m.id} m={m} ranked={ranked} pts={matchPtsById[m.id]} onMatchClick={openMatchModal} isLast={i === recentResults.length - 1} banners />
-        ))}
-      </Section>
-
-      <Section icon="📅" title="Up Next" onOpen={() => { window.history.pushState({ appTab: "scores", appModal: null }, ""); window.scrollTo(0, 0); setTab("scores"); }} linkLabel="View all scores"
-        empty={upNext.length === 0 ? "No upcoming fixtures" : null}>
-        {upNext.map((m, i) => (
-          <HomeMatchRow key={m.id} m={m} ranked={ranked} onMatchClick={openMatchModal} isLast={i === upNext.length - 1} />
-        ))}
-      </Section>
+      {/* Matchday — one round at a time: a matchday table for the players and
+          that round's scores, ‹ › to step between rounds. */}
+      {mdRound && (() => {
+        const toScores = () => { window.history.pushState({ appTab: "scores", appModal: null }, ""); window.scrollTo(0, 0); setTab("scores"); };
+        const arrow = (dir) => {
+          const j = mdIdx + dir, ok = j >= 0 && j < roundList.length;
+          return <button aria-label={dir < 0 ? "Previous matchday" : "Next matchday"} disabled={!ok}
+            onClick={() => { if (ok) { setMdSel(j); setMdAll(false); } }}
+            style={{ width:28, height:28, borderRadius:"50%", border:`1px solid ${C.border}`, background:C.card, color: ok ? C.dim : C.border, cursor: ok ? "pointer" : "default", fontSize:15, fontWeight:700, lineHeight:1, padding:0, flexShrink:0 }}>{dir < 0 ? "‹" : "›"}</button>;
+        };
+        const live = mdRound.games.some(isLiveHome);
+        const first = new Date(mdRound.games[0].utcDate), lastD = new Date(mdRound.games[mdRound.games.length - 1].utcDate);
+        const dfmt = (d) => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+        const span = sameDay(first, lastD) ? dfmt(first) : `${dfmt(first)} – ${dfmt(lastD)}`;
+        const shown = mdAll ? mdTable : mdTable.slice(0, 8);
+        return (
+          <>
+            <div style={{ display:"flex", alignItems:"center", gap:10, margin:"2px 2px 10px" }}>
+              {arrow(-1)}
+              <div style={{ flex:1, textAlign:"center", minWidth:0 }}>
+                <div style={{ fontSize:14, fontWeight:800, color:C.text }}>
+                  {mdRound.label}{live && <span style={{ marginLeft:6, fontSize:9, fontWeight:800, color:C.red, border:`1px solid ${C.red}66`, borderRadius:4, padding:"1px 4px", verticalAlign:"middle" }}>LIVE</span>}
+                </div>
+                <div style={{ fontSize:11, color:C.muted, marginTop:1 }}>{span}</div>
+              </div>
+              {arrow(1)}
+            </div>
+            {/* Scores first, swipe right-to-left for the matchday Table */}
+            {(() => {
+              const tablePane =
+                { icon: "🏆", title: "Table", linkLabel: mdTable.length > 8 ? (mdAll ? "Show top 8" : `Show all ${mdTable.length}`) : null,
+                onOpen: mdTable.length > 8 ? () => setMdAll(v => !v) : null,
+                empty: mdTable.length === 0 ? "No players yet" : null,
+                body: shown.map((r, i) => (
+                  <div key={r.name} className="player-card" onClick={() => openPlayer(r.name)}
+                    style={{ display:"flex", alignItems:"center", gap:10, padding:"9px 14px", cursor:"pointer", borderBottom: i < shown.length - 1 ? `1px solid ${C.border}` : "none" }}>
+                    <span style={{ width:20, textAlign:"right", fontSize:12, fontWeight:800, color: r.rank <= 3 && r.pts > 0 ? C.accent : C.muted, flexShrink:0 }}>{r.rank}</span>
+                    <span style={{ flex:1, minWidth:0, fontSize:13, fontWeight:700, color:C.text, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{r.name}</span>
+                    <span style={{ display:"flex", gap:4, flexShrink:0 }}>{r.teams.map(tm => <Flag key={tm.code} code={tm.code} size={14} />)}</span>
+                    <span style={{ width:44, textAlign:"right", fontSize:14, fontWeight:900, color: r.pts > 0 ? C.accent : C.muted, fontVariantNumeric:"tabular-nums", flexShrink:0 }}>{r.pts > 0 ? `+${r.pts}` : "0"}</span>
+                  </div>
+                )) };
+              const scoresPane =
+                { icon: "⚽", title: "Scores", linkLabel: "View all scores", onOpen: toScores,
+                body: mdRound.games.map((m, i) => (
+                  <HomeMatchRow key={m.id} m={m} ranked={ranked} pts={matchPtsById[m.id]} onMatchClick={openMatchModal} isLast={i === mdRound.games.length - 1} banners />
+                )) };
+              // No key per round: the same SwipePanes stays mounted while ‹ › change
+              // the round, so whichever pane is showing (Scores / Table) is kept.
+              return <SwipePanes panes={[scoresPane, tablePane]} />;
+            })()}
+          </>
+        );
+      })()}
 
     </div>
   );
