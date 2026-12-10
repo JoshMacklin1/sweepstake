@@ -505,6 +505,11 @@ var STAGE_COLOR = {
 };
 
 // ISO codes for flagcdn.com
+// The app's clock for "now vs match time" logic (24h windows etc.). null =
+// real time; the World Cup replay slider sets window.SWEEP_CLOCK to its date.
+var SWEEP_CLOCK = null;
+function sweepNow() { return (typeof window !== "undefined" && window.SWEEP_CLOCK != null) ? window.SWEEP_CLOCK : Date.now(); }
+
 var FLAG_ISO = {
   POR:"pt",MEX:"mx",ARG:"ar",NED:"nl",ESP:"es",ENG:"gb-eng",FRA:"fr",BRA:"br",
   CAN:"ca",GER:"de",USA:"us",BEL:"be",MAR:"ma",JPN:"jp",URU:"uy",SEN:"sn",
@@ -1043,7 +1048,7 @@ function scoreAllGroups(matches) {
 // table, negative = moved down, 0 = no change in position).
 // ─────────────────────────────────────────────────────────────────────────────
 function compute24hRankChange(matches, currentRanked) {
-  const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+  const cutoffMs = sweepNow() - 24 * 60 * 60 * 1000;
   // Build both snapshots from the same live-aware matches (isSettled), but
   // exclude matches that kicked off within the last 24h for the baseline.
   // This means the delta reflects real position movement over 24h, with
@@ -1075,7 +1080,7 @@ function compute24hRankChange(matches, currentRanked) {
 // pos-change pill, the Climber/Sliding badges) — changing it to an object
 // would mean touching all of those for one new homepage feature.
 function compute24hPtsChange(matches, currentRanked) {
-  const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+  const cutoffMs = sweepNow() - 24 * 60 * 60 * 1000;
   const matches24hAgo = matches.filter(m => new Date(m.utcDate).getTime() <= cutoffMs);
   const totalNowByName = {};
   scorePlayers(matches).forEach(p => { totalNowByName[p.name] = p.total; });
@@ -1098,7 +1103,7 @@ function compute24hPtsChange(matches, currentRanked) {
 // and Map<name, number> shape as the player version above.
 function compute24hFamilyRankChange(matches, families) {
   if (!families) return new Map();
-  const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+  const cutoffMs = sweepNow() - 24 * 60 * 60 * 1000;
   const matches24hAgo = matches.filter(m => new Date(m.utcDate).getTime() <= cutoffMs);
   const totalNowByName = {};
   scorePlayers(matches).forEach(p => { totalNowByName[p.name] = p.total; });
@@ -1659,7 +1664,7 @@ function computeBadges(ranked, matches, rank24hChange, winPctPlayers) {
 // the holder changed within the window, this diff naturally surfaces it for
 // whoever holds it *now* — no separate "most recent owner" logic needed.
 function computeNewBadges24h(badgesNow, matches) {
-  const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+  const cutoffMs = sweepNow() - 24 * 60 * 60 * 1000;
   const matches24hAgo = matches.filter(m => new Date(m.utcDate).getTime() <= cutoffMs);
   const badges24hAgo = computeBadges(scorePlayers(matches24hAgo), matches24hAgo);
 

@@ -487,10 +487,13 @@ const { useState, useEffect, useCallback } = React;
 function flagHandlers(code, size) {
   const onFail = (e) => {
     if (e.target.dataset.retried) {
-      const span = document.createElement("span");
-      span.textContent = code;
-      span.style.cssText = `display:inline-block;font-size:${size*0.5}px;font-weight:700;color:${C.muted};background:${C.border};border-radius:2px;padding:1px 3px;line-height:${size}px;`;
-      e.target.replaceWith(span);
+      // Swap in a small code badge IMAGE rather than replacing the <img> node:
+      // React owns that node, and replacing it made React's next re-render of
+      // the list throw (removeChild) and blank the whole app.
+      if (e.target.dataset.fallback) return;
+      e.target.dataset.fallback = "1";
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40"><rect width="60" height="40" rx="4" fill="${C.border}"/><text x="30" y="26" font-family="sans-serif" font-size="16" font-weight="700" fill="${C.muted}" text-anchor="middle">${String(code || "").slice(0, 4)}</text></svg>`;
+      e.target.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
       return;
     }
     e.target.dataset.retried = "1";
