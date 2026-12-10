@@ -4115,6 +4115,194 @@ function AccoladeCarousel({ items, onOpen }) {
   );
 }
 
+// ── 3D globe (Home) — a spinning orthographic world on a canvas, every World
+//    Cup nation coloured by how it's doing: 🟢 still in · 🔴 knocked out ·
+//    🟡 champion, with a dot sized by its sweepstake points (dots also cover
+//    England/Scotland, which share the UK shape, and Curaçao/Cape Verde,
+//    too small for the map). Drag sideways to spin (vertical swipes still
+//    scroll the page), it drifts when idle, tap a nation for its team card.
+//    d3 + topojson + the world map load lazily from the CDN only when Home
+//    shows the globe; if they can't load, the section simply doesn't render.
+const GLOBE_POS = {
+  POR:[39.5,-8], MEX:[23.6,-102.5], ARG:[-34,-64], NED:[52.2,5.3], ESP:[40,-3.7], ENG:[52.6,-1.5], FRA:[46.6,2.4], BRA:[-10,-52],
+  CAN:[56,-106], GER:[51,10.4], USA:[39.5,-98.5], BEL:[50.6,4.6], MAR:[31.8,-7], JPN:[36.2,138.2], URU:[-32.8,-56], SEN:[14.5,-14.5],
+  CRO:[45.1,15.2], IRN:[32.4,53.7], SUI:[46.8,8.2], COL:[4.6,-74.3], AUT:[47.5,14.5], ECU:[-1.8,-78.2], KOR:[36.5,127.9], AUS:[-25.3,133.8],
+  SCO:[56.6,-4.2], EGY:[26.8,30.8], PAR:[-23.4,-58.4], ALG:[28,1.7], QAT:[25.3,51.2], NOR:[61,8.5], CIV:[7.5,-5.5], KSA:[23.9,45.1],
+  PAN:[8.5,-80.8], TUN:[34,9.5], UZB:[41.4,64.6], RSA:[-30.6,22.9], JOR:[31.2,36.5], CUW:[12.17,-68.99], BIH:[43.9,17.7], HAI:[19,-72.3],
+  GHA:[7.9,-1], NZL:[-41,174], CPV:[16,-24], IRQ:[33.2,43.7], SWE:[62,15], CZE:[49.8,15.5], TUR:[39,35.2], DRC:[-2.9,23.6], COD:[-2.9,23.6],
+};
+const GLOBE_ISO_N = { // FIFA code → world-atlas country id (ISO 3166 numeric)
+  POR:"620", MEX:"484", ARG:"032", NED:"528", ESP:"724", ENG:"826", FRA:"250", BRA:"076", CAN:"124", GER:"276", USA:"840", BEL:"056",
+  MAR:"504", JPN:"392", URU:"858", SEN:"686", CRO:"191", IRN:"364", SUI:"756", COL:"170", AUT:"040", ECU:"218", KOR:"410", AUS:"036",
+  SCO:"826", EGY:"818", PAR:"600", ALG:"012", QAT:"634", NOR:"578", CIV:"384", KSA:"682", PAN:"591", TUN:"788", UZB:"860", RSA:"710",
+  JOR:"400", BIH:"070", HAI:"332", GHA:"288", NZL:"554", IRQ:"368", SWE:"752", CZE:"203", TUR:"792", DRC:"180", COD:"180",
+};
+const GLOBE_LIBS = [
+  "https://cdn.jsdelivr.net/npm/d3@7.8.5/dist/d3.min.js",
+  "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js",
+];
+const GLOBE_ATLAS = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json";
+let _globeLoad = null;
+function loadGlobeLibs() {
+  if (_globeLoad) return _globeLoad;
+  const one = (src) => new Promise((res, rej) => {
+    if ([...document.scripts].some(s => s.src === src)) return res();
+    const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+  });
+  _globeLoad = GLOBE_LIBS.reduce((p, src) => p.then(() => one(src)), Promise.resolve())
+    .then(() => fetch(GLOBE_ATLAS)).then(r => { if (!r.ok) throw new Error("atlas"); return r.json(); })
+    .then(topo => window.topojson.feature(topo, topo.objects.countries).features);
+  _globeLoad.catch(() => { _globeLoad = null; });
+  return _globeLoad;
+}
+
+function WorldGlobe({ ranked, onTeamClick }) {
+  const wrapRef = React.useRef(null), canvasRef = React.useRef(null);
+  const [world, setWorld] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const st = React.useRef({ rot: [-10, -22, 0], vel: 0, drag: null, idleFrom: 0, visible: true });
+
+  // Every nation's state from the standings (first owner wins for shared nations)
+  const teams = React.useMemo(() => {
+    const out = {};
+    ranked.forEach(p => (p.teams || []).forEach(t => {
+      if (!t.code || out[t.code]) return;
+      out[t.code] = { code: t.code, name: t.name, owner: p.grimReaper ? null : p.name, pts: t.pts || 0, out: !!t.eliminated, won: !!t.won };
+    }));
+    return out;
+  }, [ranked]);
+  const list = Object.values(teams).filter(x => GLOBE_POS[x.code]);
+  const counts = { in: list.filter(x => !x.out && !x.won).length, out: list.filter(x => x.out).length, won: list.filter(x => x.won).length };
+  const colourOf = (x) => x.won ? "#fbbf24" : x.out ? "#ef4444" : "#22c55e";
+  const byIso = React.useMemo(() => { // UK shape: best of England / Scotland
+    const m = {};
+    list.forEach(x => { const id = GLOBE_ISO_N[x.code]; if (!id) return; const cur = m[id]; const rank = (y) => y.won ? 3 : y.out ? 1 : 2; if (!cur || rank(x) > rank(cur)) m[id] = x; });
+    return m;
+  }, [teams]);
+
+  useEffect(() => { loadGlobeLibs().then(setWorld).catch(() => setFailed(true)); }, []);
+
+  useEffect(() => {
+    if (!world || !canvasRef.current || !window.d3) return;
+    const d3 = window.d3, cv = canvasRef.current, ctx = cv.getContext("2d");
+    const maxPts = Math.max(1, ...list.map(x => x.pts));
+    let raf = 0, size = 0;
+    const resize = () => {
+      const w = Math.min(360, (wrapRef.current ? wrapRef.current.clientWidth : 320));
+      const dpr = window.devicePixelRatio || 1;
+      size = w; cv.width = w * dpr; cv.height = w * dpr; cv.style.width = w + "px"; cv.style.height = w + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    const proj = d3.geoOrthographic().clipAngle(90);
+    const path = d3.geoPath(proj, ctx);
+    const grat = d3.geoGraticule10();
+    const draw = () => {
+      const r = size / 2 - 4;
+      proj.scale(r).translate([size / 2, size / 2]).rotate(st.current.rot);
+      ctx.clearRect(0, 0, size, size);
+      // ocean with a soft 3D light
+      const g = ctx.createRadialGradient(size * 0.38, size * 0.32, r * 0.1, size / 2, size / 2, r);
+      g.addColorStop(0, "#14435c"); g.addColorStop(1, "#061620");
+      ctx.beginPath(); path({ type: "Sphere" }); ctx.fillStyle = g; ctx.fill();
+      ctx.beginPath(); path(grat); ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 0.6; ctx.stroke();
+      world.forEach(f => {
+        const x = byIso[f.id];
+        ctx.beginPath(); path(f);
+        ctx.fillStyle = x ? colourOf(x) + (x.out ? "88" : "cc") : "#1d3a2a";
+        ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 0.5; ctx.stroke();
+      });
+      // limb shading for the 3D look
+      const sh = ctx.createRadialGradient(size / 2, size / 2, r * 0.55, size / 2, size / 2, r);
+      sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,0.45)");
+      ctx.beginPath(); path({ type: "Sphere" }); ctx.fillStyle = sh; ctx.fill();
+      // nation dots (only on the visible hemisphere)
+      const centre = proj.invert([size / 2, size / 2]);
+      list.forEach(x => {
+        const ll = [GLOBE_POS[x.code][1], GLOBE_POS[x.code][0]];
+        if (d3.geoDistance(ll, centre) > Math.PI / 2 - 0.05) return;
+        const p = proj(ll); const rad = 3 + 6 * Math.sqrt(Math.max(0, x.pts) / maxPts);
+        ctx.beginPath(); ctx.arc(p[0], p[1], rad, 0, 2 * Math.PI);
+        ctx.fillStyle = colourOf(x); ctx.globalAlpha = x.out ? 0.6 : 1; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.stroke();
+      });
+      ctx.beginPath(); path({ type: "Sphere" }); ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1; ctx.stroke();
+    };
+    const tick = () => {
+      const s = st.current;
+      if (s.visible && !document.hidden) {
+        if (!s.drag) {
+          if (Math.abs(s.vel) > 0.01) { s.rot[0] += s.vel; s.vel *= 0.95; }
+          else if (performance.now() - s.idleFrom > 2500) s.rot[0] += 0.12; // gentle drift
+        }
+        draw();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([e]) => { st.current.visible = e.isIntersecting; }) : null;
+    if (io) io.observe(cv);
+    window.addEventListener("resize", resize);
+    // Tap → nearest visible nation dot (or the nation whose shape was tapped)
+    cv._hit = (px, py) => {
+      const centre = proj.invert([size / 2, size / 2]);
+      let best = null;
+      list.forEach(x => {
+        const ll = [GLOBE_POS[x.code][1], GLOBE_POS[x.code][0]];
+        if (d3.geoDistance(ll, centre) > Math.PI / 2) return;
+        const p = proj(ll); const dd = Math.hypot(p[0] - px, p[1] - py);
+        if (dd < 18 && (!best || dd < best.dd)) best = { x, dd };
+      });
+      if (best) return best.x;
+      const ll = proj.invert([px, py]);
+      if (!ll) return null;
+      const f = world.find(f => byIso[f.id] && d3.geoContains(f, ll));
+      return f ? byIso[f.id] : null;
+    };
+    return () => { cancelAnimationFrame(raf); if (io) io.disconnect(); window.removeEventListener("resize", resize); };
+  }, [world, byIso]);
+
+  const onDown = (e) => {
+    const s = st.current; s.drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; s.vel = 0;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {}
+  };
+  const onMove = (e) => {
+    const s = st.current; if (!s.drag) return;
+    const dx = e.clientX - s.drag.x, dy = e.clientY - s.drag.y;
+    s.rot[0] += dx * 0.4; s.rot[1] = Math.max(-60, Math.min(60, s.rot[1] - dy * 0.4));
+    s.vel = dx * 0.4; s.drag.x = e.clientX; s.drag.y = e.clientY;
+  };
+  const onUp = (e) => {
+    const s = st.current; const d = s.drag; s.drag = null; s.idleFrom = performance.now();
+    if (d && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6) {
+      s.vel = 0;
+      const r = e.currentTarget.getBoundingClientRect();
+      const hit = e.currentTarget._hit && e.currentTarget._hit(e.clientX - r.left, e.clientY - r.top);
+      if (hit && onTeamClick) onTeamClick(hit.code);
+    }
+  };
+
+  if (failed || !list.length) return null;
+  const dot = (c) => <span style={{ width: 9, height: 9, borderRadius: "50%", background: c, display: "inline-block", marginRight: 5 }} />;
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ ...s.label, display: "flex", alignItems: "center", gap: 6 }}><span>🌍</span>World Cup Globe</div>
+      <div ref={wrapRef} style={{ ...s.card, padding: "12px 10px 10px", display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 0 }}>
+        {world
+          ? <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { st.current.drag = null; }}
+              aria-label="Spinning globe of World Cup nations" style={{ touchAction: "pan-y", cursor: "grab", display: "block" }} />
+          : <div style={{ height: 300, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: C.muted }}>Loading the globe…</div>}
+        <div style={{ display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center", fontSize: 11, color: C.dim, marginTop: 8 }}>
+          {counts.won > 0 && <span>{dot("#fbbf24")}Champion</span>}
+          <span>{dot("#22c55e")}Still in · {counts.in}</span>
+          <span>{dot("#ef4444")}Knocked out · {counts.out}</span>
+        </div>
+        <div style={{ fontSize: 10, color: C.muted, marginTop: 4 }}>Drag to spin · dot size = sweepstake points · tap a nation</div>
+      </div>
+    </div>
+  );
+}
+
 function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, matchPtsById, upcoming, setTab, setLeagueView, openPlayerModal, openTeamModal, openMatchModal, openFamilyModal, groupKey }) {
   const openPlayer = (name, scrollToBottom = false) => openPlayerModal(name, scrollToBottom);
   const [showAllAccolades, setShowAllAccolades] = React.useState(false);
@@ -4208,6 +4396,7 @@ function HomeTab({ matches, ranked, badges, rank24hChange, rank24hPtsChange, mat
   return (
     <div>
       <MatchFocusCard matches={matches} ranked={ranked} matchPtsById={matchPtsById} onMatchClick={openMatchModal} />
+      <WorldGlobe ranked={ranked} onTeamClick={openTeamModal} />
       {/* Accolades carousel — new (last 24h) first, then everyone's current ones, each dealt fairly (fairAccoladeOrder) */}
       {(() => {
         const newKeys = new Set(newAccolades.map(b => b.name + "|" + b.label));
