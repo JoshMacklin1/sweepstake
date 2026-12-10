@@ -416,6 +416,22 @@
       );
     }
 
+    // Player-first rows (as in the CL edition): who owns a club, and a live
+    // kick-off countdown for upcoming fixtures.
+    const ownerNameOf = (teamId) => { const o = typeof leagueOwnerOfTeamId === "function" ? leagueOwnerOfTeamId(teamId) : null; return o ? o.name : null; };
+    const clubNameOf = (team) => (typeof LEAGUE_TEAMS !== "undefined" && LEAGUE_TEAMS[team.id]) ? LEAGUE_TEAMS[team.id].name : (team.shortName || "TBD");
+    function fmtCountdown(ms) {
+      if (ms <= 0) return "Kick-off";
+      const d = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4), ss = Math.floor(ms % 6e4 / 1e3);
+      const p2 = (n) => String(n).padStart(2, "0");
+      return d > 0 ? `${d}d ${hh}h ${p2(mm)}m` : hh > 0 ? `${hh}h ${p2(mm)}m ${p2(ss)}s` : `${mm}m ${p2(ss)}s`;
+    }
+    function KickoffCountdown({ iso }) {
+      const [now, setNow] = useState(Date.now());
+      useEffect(() => { const tm = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(tm); }, []);
+      return <span style={{ color: C.accent, fontWeight: 800, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", fontSize: 12 }}>{fmtCountdown(new Date(iso).getTime() - now)}</span>;
+    }
+
     // ── PLAYER CARD — pop-up card mirroring the WC PlayerCardContent ───────
     function PlayerCardContent({ bodyRef, player, displayRank, badges = [], matches = [], matchPtsById = {}, hist = [], week, outcomes = {}, onTeamClick, onFamilyClick, onClose }) {
       if (!player) return null;
@@ -572,8 +588,8 @@
                       <div style={resultChipStyle(r.result)}>{r.result}</div>
                       <Crest teamId={t.teamId} size={18} />
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</div>
-                        <div style={{ fontSize: 10, color: C.muted }}>vs {(typeof LEAGUE_TEAMS !== "undefined" && LEAGUE_TEAMS[r.opp.id]) ? LEAGUE_TEAMS[r.opp.id].name : (r.opp.shortName || "TBD")} · {fmtDay(m.utcDate)}</div>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>vs {ownerNameOf(r.opp.id) || "unowned"}</div>
+                        <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}{t.pot ? ` (P${t.pot})` : ""} v {clubNameOf(r.opp)} · {fmtDay(m.utcDate)}</div>
                       </div>
                       <div style={{ textAlign: "right", flexShrink: 0 }}>
                         <div style={{ fontSize: 14, fontWeight: 800, color: C.text }}>{r.myGoals}–{r.oppGoals}</div>
@@ -592,9 +608,10 @@
                       <div style={{ width: 22, height: 22, borderRadius: 4, flexShrink: 0, background: "rgba(148,163,184,0.12)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 800, color: C.muted }}>vs</div>
                       <Crest teamId={t.teamId} size={18} />
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</div>
-                        <div style={{ fontSize: 10, color: C.muted }}>vs {(typeof LEAGUE_TEAMS !== "undefined" && LEAGUE_TEAMS[opp.id]) ? LEAGUE_TEAMS[opp.id].name : (opp.shortName || "TBD")} · {fmtDay(m.utcDate)} {fmtTime(m.utcDate)}</div>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>vs {ownerNameOf(opp.id) || "unowned"}</div>
+                        <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}{t.pot ? ` (P${t.pot})` : ""} v {clubNameOf(opp)}</div>
                       </div>
+                      <div style={{ flexShrink: 0 }}><KickoffCountdown iso={m.utcDate} /></div>
                     </div>
                   );
                 })}
@@ -779,8 +796,8 @@
                 <div style={resultChipStyle(r.result)}>{r.result}</div>
                 <Crest teamId={r.opp.id} size={24} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{oppKnown ? oppKnown.name : (r.opp.shortName || "TBD")}</div>
-                  <div style={{ fontSize: 10, color: C.muted }}>{fmtDay(m.utcDate)} · {r.isHome ? "home" : "away"}{m.stage !== "REGULAR_SEASON" ? " · playoffs" : ""}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>vs {ownerNameOf(r.opp.id) || "unowned"}</div>
+                  <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{clubNameOf(r.opp)} · {fmtDay(m.utcDate)} · {r.isHome ? "home" : "away"}{m.stage !== "REGULAR_SEASON" ? " · playoffs" : ""}</div>
                 </div>
                 <div style={{ textAlign: "right", flexShrink: 0 }}>
                   <div style={{ fontSize: 14, fontWeight: 800, color: C.text }}>{r.myGoals}–{r.oppGoals}</div>
@@ -800,9 +817,10 @@
                 <div style={{ width: 22, height: 22, borderRadius: 4, flexShrink: 0, background: "rgba(148,163,184,0.12)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 800, color: C.muted }}>vs</div>
                 <Crest teamId={opp.id} size={24} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{oppKnown ? oppKnown.name : (opp.shortName || "TBD")}</div>
-                  <div style={{ fontSize: 10, color: C.muted }}>{fmtDay(m.utcDate)} {fmtTime(m.utcDate)} · {m.homeTeam.id === teamId ? "home" : "away"}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>vs {ownerNameOf(opp.id) || "unowned"}</div>
+                  <div style={{ fontSize: 10, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{clubNameOf(opp)} · {m.homeTeam.id === teamId ? "home" : "away"}</div>
                 </div>
+                <div style={{ flexShrink: 0 }}><KickoffCountdown iso={m.utcDate} /></div>
               </div>
             );
           })}
